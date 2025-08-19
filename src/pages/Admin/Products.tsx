@@ -17,6 +17,7 @@ import { DropDownCategories } from "@/components/admin/ui/dropDownCategories";
 import { DataError } from "@/components/atoms/DataError";
 import { TableSkeleton } from "@/components/skeletons/TableSkeleton";
 import { toast } from "@/hooks/use-toast";
+import ImportPopover from "@/components/admin/Popover";
 
 export const Products = () => {
   // 1️⃣ Load products from server
@@ -157,9 +158,14 @@ export const Products = () => {
                   <PlusIcon className="h-5 w-5 mr-1" />
                   Add Product
                 </button>
-                <button className="border border-gray-600 hover:bg-gray-800 text-white px-4 py-2 rounded-md">
-                  Import
-                </button>
+                <ImportPopover
+                  buttonLabel="Import"
+                  // buttonClassName="tu tailwind aquí si quieres cambiar estilos"
+                  onComplete={(res) => {
+                    // refresca tabla / toasts / etc.
+                    console.log("Import done:", res);
+                  }}
+                />
                 <button className="border border-gray-600 hover:bg-gray-800 text-white px-4 py-2 rounded-md">
                   Export
                 </button>
