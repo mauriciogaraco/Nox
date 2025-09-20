@@ -6,7 +6,6 @@ import axios from "axios";
 import "grapesjs/dist/css/grapes.min.css";
 import { LoadingSVG } from "@/components/svg/LoadingSVG";
 import { useNavigate } from "react-router-dom";
-import { baseUrl } from "@/store/features/api/apiSlice";
 import { toast } from "@/hooks/use-toast";
 
 export interface Section {
@@ -21,6 +20,8 @@ interface GrapesEditorProps {
   initialCss?: string;
   onSaveSections: (sections: Section[], css: string) => void;
 }
+
+const baseUrl = import.meta.env.VITE_API_URL;
 
 const GrapesEditor: React.FC<GrapesEditorProps> = ({
   slug,
@@ -40,11 +41,18 @@ const GrapesEditor: React.FC<GrapesEditorProps> = ({
 
     // 2️⃣ Build the initial HTML from sections
     const initialHtml = sections
-      .map(
-        (s) =>
-          `<div data-section-key="${s.key}" style="margin-bottom:20px;">${s.html}</div>`
-      )
+      .map((s) => {
+        let html = s.html;
+        if (s.key.startsWith("BannerSection")) {
+          html = html
+            .replace(/\bfixed\b/g, "static")
+            .replace(/z-50/g, "z-auto");
+        }
+        return `<div data-section-key="${s.key}" style="margin-bottom:20px;">${html}</div>`;
+      })
       .join("");
+
+    console.log(initialHtml);
 
     // 3️⃣ Initialize GrapesJS
     const editor = grapesjs.init({
@@ -101,27 +109,11 @@ const GrapesEditor: React.FC<GrapesEditorProps> = ({
         doc.head.appendChild(s);
       }
 
-      // 4.2️⃣ Placeholder styling for image blocks
-      const stylePlaceholder = doc.createElement("style");
-      stylePlaceholder.innerHTML = `
-        .gjs-cv-canvas .no-image,
-        .gjs-cv-canvas img[data-gjs-type="image"][src=""] {
-          background-color: #facc15 !important;
-          border: 2px dashed #000 !important;
-        }
-        .gjs-block-image .gjs-block__preview .no-image,
-        .gjs-block-image .gjs-block__preview img[src=""] {
-          background-color: #facc15 !important;
-          border: 2px dashed #000 !important;
-        }
-      `;
-      doc.head.appendChild(stylePlaceholder);
-
       // 4.5️⃣ Dark background for home
       if (slug === "home") {
         const styleBg = doc.createElement("style");
         styleBg.innerHTML = `
-          body { background-color: #06060a !important; }
+          body { background-color: #15203a !important; }
         `;
         doc.head.appendChild(styleBg);
       }
@@ -315,3 +307,4 @@ const GrapesEditor: React.FC<GrapesEditorProps> = ({
 };
 
 export default GrapesEditor;
+
