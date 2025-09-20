@@ -14,18 +14,21 @@ export type ImportResponse = {
   errors?: any[];
   dryRun?: boolean;
   error?: string;
+  type?: "Product" | "Category";
 };
 
 interface ImportPopoverProps {
   buttonLabel?: string; // default: "Import"
   buttonClassName?: string; // tailwind classes for the trigger button
   onComplete?: (result: ImportResponse) => void; // called after real import
+  type?: "Product" | "Category"; // <- NUEVO
 }
 
 export default function ImportPopover({
   buttonLabel = "Import",
   buttonClassName = "border border-gray-600 hover:bg-gray-800 text-white px-4 py-2 rounded-md",
   onComplete,
+  type = "Product", // <- NUEVO (default)
 }: ImportPopoverProps) {
   const [open, setOpen] = useState(false);
   const [csvUrl, setCsvUrl] = useState("");
@@ -133,7 +136,11 @@ export default function ImportPopover({
     setResult(null);
     const normalized = normalizeSheetsCsvUrl(csvUrl);
     try {
-      const data = await importCsv({ csvUrl: normalized, dryRun }).unwrap();
+      const data = await importCsv({
+        csvUrl: normalized,
+        dryRun,
+        type,
+      }).unwrap();
       setResult(data);
 
       if (dryRun) {

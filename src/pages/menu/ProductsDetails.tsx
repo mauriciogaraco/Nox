@@ -2,12 +2,12 @@
 // src/pages/ProductDetails.tsx
 import React, { useState, useEffect } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { useDispatch, useSelector } from "react-redux";
+import { useDispatch } from "react-redux";
 import { useGetProductQuery } from "@/store/features/api/productsApi";
 import CartCounter from "@/components/atoms/CartCounter";
 
 import { addProduct, Product } from "@/store/features/slices/orderSlice";
-import { RootState } from "@/store/store";
+
 import { FaChevronLeft } from "react-icons/fa";
 import { useToast } from "@/hooks/use-toast";
 import ToppinsSelector, {
@@ -17,7 +17,6 @@ import ToppinsSelector, {
 import MashoopSelector from "@/components/atoms/menu/selectors/MashoopSelector";
 import IceCreamFlavorSelector from "@/components/atoms/menu/IceCreamFlavorSelector";
 import ProductDetailsSkeleton from "@/components/skeletons/ProductDetailsSkeleton";
-import { updateItemSelectionsForGroup } from "@/store/features/slices/cartSlice";
 
 const ProductDetails: React.FC = () => {
   const { toast } = useToast();
@@ -26,7 +25,6 @@ const ProductDetails: React.FC = () => {
   const { data: product, isLoading } = useGetProductQuery(productKey!);
   const dispatch = useDispatch();
   const navigate = useNavigate();
-  const orderState = useSelector((state: RootState) => state.orders);
 
   const [quantity, setQuantity] = useState(1);
   const [selectedOptions, setSelectedOptions] = useState<
@@ -111,6 +109,10 @@ const ProductDetails: React.FC = () => {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!product) return;
+    const base =
+      product.sellPrice && product.sellPrice > 0
+        ? product.sellPrice
+        : product.price;
 
     // 1) Opciones requeridas con groupName y quantity
     const optionsRequired = product.options
@@ -148,19 +150,19 @@ const ProductDetails: React.FC = () => {
     const productToAdd: Product = {
       id: product.id,
       name: product.name,
-      price: product.sellPrice,
       quantity,
       categoryId: product.categoryId,
       imageUrl: product.imageLeft.url,
       blurHashImage: product.imageLeft.blurHash,
+      basePrice: base, // precio base sin extras
+      price: base,
       //@ts-ignore
       options: [...optionsRequired, ...optionsToppings],
       specifications: product.specifications ?? "",
     };
 
     dispatch(addProduct(productToAdd));
-    console.log(productToAdd);
-    console.log(orderState.products);
+
     toast({
       className:
         "bg-white text-gray-800 border border-gray-200 shadow-lg rounded-lg p-4",
@@ -202,15 +204,6 @@ const ProductDetails: React.FC = () => {
     [requiredGroups, requiredCounts]
   );
 
-  const withinMaxPerGroup = React.useMemo(
-    () =>
-      requiredGroups.every((opt) => {
-        const c = requiredCounts[opt.group.id] || 0;
-        return c <= opt.group.maxSelectable;
-      }),
-    [requiredGroups, requiredCounts]
-  );
-
   // ✅ Regla de habilitación:
   // - Si hay packMaxItems > 0 ⇒ exigir exactamente esa suma y cumplir mínimos & máximos por grupo
   // - Si NO hay packMaxItems ⇒ exigir mínimos por grupo
@@ -222,24 +215,6 @@ const ProductDetails: React.FC = () => {
     return !allRequiredMinsSatisfied;
   }, [product, packMax, totalSelectedRequired, allRequiredMinsSatisfied]);
 
-  useEffect(() => {
-    // eslint-disable-next-line no-console
-    console.log({
-      packMax,
-      requiredCounts,
-      totalSelectedRequired,
-      allRequiredMinsSatisfied,
-      withinMaxPerGroup,
-      isAddDisabled,
-    });
-  }, [
-    packMax,
-    requiredCounts,
-    totalSelectedRequired,
-    allRequiredMinsSatisfied,
-    withinMaxPerGroup,
-    isAddDisabled,
-  ]);
   if (isLoading || !product) return <ProductDetailsSkeleton />;
 
   return (
@@ -344,15 +319,6 @@ const ProductDetails: React.FC = () => {
                         ...prev,
                         [groupId]: flattened,
                       }));
-                    }}
-                    onSelectionsChange={(selections) => {
-                      dispatch(
-                        updateItemSelectionsForGroup({
-                          id: product.id, // id de la línea en el carrito
-                          groupId, // id del OptionGroup que estás editando
-                          selections: selections, // [{ optionId, name, count, unitExtra }]
-                        })
-                      );
                     }}
                     packMaxItems={product.packMaxItems}
                     // 🆕 Reserva mínima de los demás grupos (suma de minSelectable SOLO de los otros grupos requeridos)

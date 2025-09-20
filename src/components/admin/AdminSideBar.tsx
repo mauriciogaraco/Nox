@@ -90,7 +90,10 @@ export default function AdminSidebar() {
           </nav>
         </div>
         <div className="p-6 flex-col ">
-          <div className="border-t border-white/40 my-6" />
+          <div className="justify-center items-center">
+            <h3 className="font-ArialBold text-sm">V 1.0.4</h3>
+          </div>
+          <div className="border-t border-white/40 " />
           <div className="flex flex-col items-start">
             {/*  <button className="text-white opacity-80 hover:opacity-100 py-2 font-ArialRegular rounded">
               Settings

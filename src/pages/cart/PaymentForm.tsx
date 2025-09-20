@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/ban-ts-comment */
 import React, { useEffect, useState } from "react";
-import { loadStripe } from "@stripe/stripe-js";
+
 import { useStripe, useElements, CardElement } from "@stripe/react-stripe-js";
 import { useNavigate } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
@@ -14,22 +14,18 @@ import {
   recalculateTotals,
   setTipPercent,
 } from "@/store/features/slices/orderSlice";
-import { useAppSelector } from "@/store/hooks";
+
 import { useCreateOrderMutation } from "@/store/features/api/ordersApi";
 import { toast } from "@/hooks/use-toast";
-import { cleanCart } from "@/store/features/slices/cartSlice";
+
 import { useGetStoreConfigQuery } from "@/store/features/api/storeConfigApi";
 import { Paymentskeleton } from "@/components/skeletons/Paymentskeleton";
 import { StateSelect } from "@/components/admin/ui/StateSelect";
 
-// eslint-disable-next-line react-refresh/only-export-components
-export const stripePromise = loadStripe(
-  "pk_test_51P4caFDrtegwEnl3baIqBDl1Id2beUGIBBUQOK2UfhThO0buETVWO3RDt5WZgc00Vk4qQa7HgFIENycYkCWuw4Jq00sw8wPXAX"
-);
-
 export type CheckoutFormValues = {
   phone: string;
   name: string;
+  lastName: string;
   customerEmail: string;
   note: string;
   email: string;
@@ -57,28 +53,9 @@ const PaymentForm: React.FC = () => {
     formState: { errors },
   } = useForm<CheckoutFormValues>();
   const userAuth = useSelector((state: RootState) => state.auth.user);
+  // --- SELECTORES ---
   const orderState = useSelector((s: RootState) => s.orders);
-  const { total, subTotal } = useAppSelector((s) => s.orders.totals);
-
-  // Tip picker
-  const [selectedTip, setSelectedTip] = useState("20");
-  const [customTip, setCustomTip] = useState("");
-
-  const handleTipSelection = (value: string) => {
-    setSelectedTip(value);
-    if (value !== "Custom") dispatch(setTipPercent(parseFloat(value) / 100));
-    if (storeConfig) {
-      dispatch(recalculateTotals(storeConfig));
-    }
-  };
-  const handleCustomTipChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setCustomTip(e.target.value);
-    const val = parseFloat(e.target.value);
-    if (!isNaN(val)) dispatch(setTipPercent(val / 100));
-    if (storeConfig) {
-      dispatch(recalculateTotals(storeConfig));
-    }
-  };
+  const { total, subTotal, tip, tax } = orderState.totals;
 
   useEffect(() => {
     if (storeConfig) {
@@ -86,9 +63,64 @@ const PaymentForm: React.FC = () => {
     }
   }, [storeConfig, dispatch]);
 
+  // Si ya guardas tipPercent en Redux, úsalo. Si no, lo derivamos del monto:
+  const storedTipPercent = useSelector((s: RootState) => s.orders.tipPercent); // ajusta si tu slice lo guarda en otra ruta
+  const tipPercent =
+    typeof storedTipPercent === "number"
+      ? storedTipPercent
+      : subTotal > 0
+      ? tip / subTotal
+      : 0; // fallback derivado
+
+  const predefined = [18, 20, 25] as const;
+  const currentPctInt = Math.round((tipPercent || 0) * 100);
+  const currentPctStr = String(currentPctInt);
+  const isPredefined = predefined.map(String).includes(currentPctStr);
+
+  // ➜ flag para forzar modo Custom en UI
+  const [customMode, setCustomMode] = useState(!isPredefined);
+
+  // Solo necesitamos estado local para el texto del input cuando sea Custom
+  const [customTip, setCustomTip] = useState(
+    isPredefined ? "" : currentPctStr || ""
+  );
+
+  // Si cambia tipPercent desde Redux, sincroniza el input de Custom
+  useEffect(() => {
+    const pct = Math.round((tipPercent || 0) * 100);
+    if (!predefined.map(String).includes(String(pct))) {
+      setCustomTip(String(pct || ""));
+    } else {
+      setCustomTip("");
+    }
+  }, [tipPercent]);
+
+  const handleTipSelection = (value: string) => {
+    if (value === "Custom") {
+      setCustomMode(true);
+      // precarga el input con el % actual si está vacío
+      if (!customTip) setCustomTip(currentPctStr || "");
+      return;
+    }
+    setCustomMode(false);
+    const pct = parseFloat(value) / 100;
+    dispatch(setTipPercent(pct));
+    if (storeConfig) dispatch(recalculateTotals(storeConfig));
+  };
+
+  const handleCustomTipChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setCustomTip(e.target.value);
+    const val = parseFloat(e.target.value);
+    if (!isNaN(val)) {
+      dispatch(setTipPercent(val / 100));
+      if (storeConfig) dispatch(recalculateTotals(storeConfig));
+    }
+  };
+
   const onSubmit = async ({
     phone,
     name,
+    lastName,
     customerEmail,
     note,
     street,
@@ -112,7 +144,7 @@ const PaymentForm: React.FC = () => {
         type: "card",
         card: cardElement,
         billing_details: {
-          name: `${name}`,
+          name: `${name} ${lastName}`,
           email: customerEmail,
           phone,
           address: {
@@ -143,7 +175,7 @@ const PaymentForm: React.FC = () => {
         customerEmail,
         customerPhone: phone,
         customerName: name,
-
+        lastName,
         specifications: note,
         subtotal: subTotal,
         customerAddress: street,
@@ -163,7 +195,6 @@ const PaymentForm: React.FC = () => {
 
       navigate(`/ordersClient/${res.id}`);
       dispatch(clearOrder());
-      dispatch(cleanCart());
     } catch (err) {
       toast({
         className: "border-l-4 border-red-500 ",
@@ -224,6 +255,22 @@ const PaymentForm: React.FC = () => {
                       {errors.name && (
                         <p className="text-red-500 text-sm">
                           {errors.name.message}
+                        </p>
+                      )}
+                    </div>
+                    <div className="w-full">
+                      <label className="block mb-1">
+                        Last Name <span className="text-red-500">*</span>
+                      </label>
+                      <input
+                        defaultValue={userAuth?.lastName || ""}
+                        {...register("lastName", { required: "Required" })}
+                        className="w-full p-1 border rounded"
+                        placeholder="Your Last Name"
+                      />
+                      {errors.lastName && (
+                        <p className="text-red-500 text-sm">
+                          {errors.lastName.message}
                         </p>
                       )}
                     </div>
@@ -348,7 +395,7 @@ const PaymentForm: React.FC = () => {
                     placeholder="Add a personal note to go on the box."
                   />
                   {orderState.products.map((p) => (
-                    <div key={p.id}>
+                    <div key={p.lineKey}>
                       <div className="flex justify-between items-center mt-2">
                         <div className="flex items-center">
                           <img
@@ -399,38 +446,44 @@ const PaymentForm: React.FC = () => {
                 {/* Subtotal & Tip */}
                 <div className="flex justify-between mb-2">
                   <span>Subtotal</span>
-                  <span>${orderState.totals.subTotal.toFixed(2)}</span>
+                  <span>${subTotal.toFixed(2)}</span>
                 </div>
                 <div className="flex justify-between text-gray-600 mb-4">
                   <span>Tip</span>
-                  <span>${orderState.totals.tip.toFixed(2)}</span>
+                  <span>${tip.toFixed(2)}</span>
                 </div>
                 <div className="flex justify-between text-gray-600 mb-4">
                   <span>Tax</span>
-                  <span>${orderState.totals.tax}</span>
+                  <span>${tax}</span>
                 </div>
 
                 {/* Tip selector */}
                 <div className="mb-4 flex flex-wrap">
-                  {["18", "20", "25", "Custom"].map((t) => (
-                    <button
-                      key={t}
-                      type="button"
-                      onClick={() => handleTipSelection(t)}
-                      className={`m-1 px-4 py-2 rounded ${
-                        selectedTip === t
-                          ? "bg-sapphire-900 text-white"
-                          : "bg-white border-2 hover:bg-gray-100"
-                      }`}
-                    >
-                      {t === "Custom" ? t : ` ${t}%`}
-                    </button>
-                  ))}
+                  {["18", "20", "25", "Custom"].map((t) => {
+                    const selected =
+                      t === "Custom" ? customMode : currentPctStr === t;
+                    return (
+                      <button
+                        key={t}
+                        type="button"
+                        onClick={() => handleTipSelection(t)}
+                        className={`m-1 px-4 py-2 rounded ${
+                          selected
+                            ? "bg-sapphire-900 text-white"
+                            : "bg-white border-2 hover:bg-gray-100"
+                        }`}
+                      >
+                        {t === "Custom" ? t : `${t}%`}
+                      </button>
+                    );
+                  })}
                 </div>
-                {selectedTip === "Custom" && (
+                {customMode && (
                   <input
                     type="number"
                     placeholder="Tip %"
+                    min={0}
+                    step="1"
                     value={customTip}
                     onChange={handleCustomTipChange}
                     className="w-full p-2 border rounded mb-4"

@@ -11,11 +11,13 @@ export interface ProductOption {
   urlImage: string;
   categoryId: string;
 }
-
+export type AddProductPayload = Omit<Product, 'lineKey'>;
 export interface Product {
+    lineKey: string; // clave única por línea en el pedido
   id: string;
   name: string;
-  price: number;
+   basePrice: number;   // precio base sin extras
+  price: number; 
   quantity: number;
   options?: ProductOption[];
   specifications?: string;
@@ -59,6 +61,22 @@ const calculateTotals = (
     total: Number(total.toFixed(2)),
   };
 };
+// ADD: normaliza opciones para que el key sea estable (independiente de orden)
+const normalizeOptionsForKey = (options?: ProductOption[]) => {
+  if (!options?.length) return '';
+  return options
+    .map(o => `${o.groupName}:${o.id}x${o.quantity}`)
+    .sort() // importante
+    .join('|');
+};
+
+// ADD: genera la clave única de línea
+const makeLineKey = (productId: string, options?: ProductOption[], specifications?: string) => {
+  const spec = specifications?.trim() ?? '';
+  const optKey = normalizeOptionsForKey(options);
+  return `${productId}__${optKey}__${spec}`; 
+};
+
 
 const initialState: OrderState = {
   products: [],
@@ -75,17 +93,28 @@ const orderSlice = createSlice({
   name: 'order',
   initialState,
   reducers: {
-    addProduct: (state, action: PayloadAction<Product>) => {
+    addProduct: (state, action: PayloadAction<AddProductPayload>) => {
+      const opts = action.payload.options ?? [];
       const optsExtra = action.payload.options
-        ? action.payload.options.reduce((acc, o) => acc + (o.extraPrice || 0), 0)
+        ? opts.reduce((acc, o) => acc + (o.extraPrice || 0) * (o.quantity || 1), 0)
         : 0;
+  const base = action.payload.basePrice ?? action.payload.price;
+  const unitPrice = base + optsExtra;
+          // ADD: construir lineKey
+  const lineKey = makeLineKey(
+    action.payload.id,
+    opts,
+    action.payload.specifications
+  );
 
       const newProd: Product = {
         ...action.payload,
-        price: action.payload.price + optsExtra,
+        lineKey,      
+        basePrice: base, // compatibilidad
+        price: unitPrice,
       };
-
-      const existing = state.products.find(p => p.id === newProd.id);
+          
+      const existing = state.products.find(p => p.lineKey === lineKey);
       if (existing) {
         existing.quantity += newProd.quantity;
       } else {
@@ -94,36 +123,52 @@ const orderSlice = createSlice({
     },
 
     removeProduct: (state, action: PayloadAction<string>) => {
-      state.products = state.products.filter(p => p.id !== action.payload);
+      state.products = state.products.filter(p => p.lineKey !== action.payload);
     },
 
     updateProduct: (state, action: PayloadAction<Product>) => {
-      const idx = state.products.findIndex(p => p.id === action.payload.id);
+      const idx = state.products.findIndex(p => p.lineKey === action.payload.lineKey);
       if (idx !== -1) {
         state.products[idx] = action.payload;
       }
     },
+updateProductOptions: (
+  state,
+  action: PayloadAction<{ lineKey: string; options: ProductOption[]; specifications?: string }>
+) => {
+  const prod = state.products.find(p => p.lineKey === action.payload.lineKey);
+  if (!prod) return;
 
-    updateProductOptions: (
-      state,
-      action: PayloadAction<{ id: string; options: ProductOption[] }>
-    ) => {
-      const prod = state.products.find(p => p.id === action.payload.id);
-      if (prod) {
-        prod.options = action.payload.options;
-        const optsExtra = action.payload.options.reduce(
-          (acc, o) => acc + (o.extraPrice || 0),
-          0
-        );
-        prod.price = prod.price - optsExtra + optsExtra;
-      }
-    },
+  // 1) Calcula todo sin mutar
+  const optsExtra = action.payload.options.reduce((acc, o) => acc + (o.extraPrice || 0)* (o.quantity || 1), 0);
+  const newUnitPrice = prod.basePrice + optsExtra;
+  const newSpecs = action.payload.specifications ?? prod.specifications;
+  const oldLineKey = prod.lineKey; // guarda el viejo por si hay que borrar
+  const newKey = makeLineKey(prod.id, action.payload.options, newSpecs);
+
+  // 2) ¿Existe otra línea con la nueva combinación? → merge cantidades
+  const other = state.products.find(p => p.lineKey === newKey);
+
+  if (other && other !== prod) {
+    other.quantity += prod.quantity;
+    // elimina la línea antigua (por referencia/clave vieja)
+    state.products = state.products.filter(p => p.lineKey !== oldLineKey);
+    return;
+  }
+
+  // 3) No hay colisión → muta la línea actual
+  prod.options = action.payload.options;
+  prod.specifications = newSpecs;
+  prod.price = newUnitPrice;   // unitario = base + extras
+  prod.lineKey = newKey;       // IMPORTANTE
+},
+ 
 
     incrementProductQuantity: (
       state,
-      action: PayloadAction<{ id: string; increment: number }>
+      action: PayloadAction<{ lineKey: string; increment: number }>
     ) => {
-      const prod = state.products.find(p => p.id === action.payload.id);
+      const prod = state.products.find(p => p.lineKey === action.payload.lineKey);
       if (prod) {
         prod.quantity = Math.max(1, prod.quantity + action.payload.increment);
       }

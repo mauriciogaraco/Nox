@@ -65,8 +65,8 @@ export default function OptionGroupsPanel({ onSelect, selectedId }: Props) {
   const [editingRequired, setEditingRequired] = useState(true);
   const [editingMin, setEditingMin] = useState(2);
   const [editingMax, setEditingMax] = useState(3);
-  const [newShowImages, setNewShowImages] = useState(false); // ➕ para crear
-  const [editingShowImages, setEditingShowImages] = useState(false); // ➕ para editar
+  const [newShowImages, setNewShowImages] = useState(true); // ➕ para crear
+  const [editingShowImages, setEditingShowImages] = useState(true); // ➕ para editar
 
   // Cuando abrimos edición, precargamos el form
   useEffect(() => {
@@ -340,20 +340,20 @@ export default function OptionGroupsPanel({ onSelect, selectedId }: Props) {
           />
           <span className="text-sm">Required?</span>
         </div>
-        {!(editingId ? editingRequired : newRequired) && (
-          <div className="flex items-center space-x-2">
-            <Switch
-              className="!bg-gray-800 data-[state=checked]:!bg-sapphire-600"
-              checked={editingId ? editingShowImages : newShowImages}
-              onCheckedChange={(v) =>
-                editingId ? setEditingShowImages(v) : setNewShowImages(v)
-              }
-            />
-            <span className="text-sm">
-              Show images in this option (visual only)
-            </span>
-          </div>
-        )}
+
+        <div className="flex items-center space-x-2">
+          <Switch
+            className="!bg-gray-800 data-[state=checked]:!bg-sapphire-600"
+            checked={editingId ? editingShowImages : newShowImages}
+            onCheckedChange={(v) =>
+              editingId ? setEditingShowImages(v) : setNewShowImages(v)
+            }
+          />
+          <span className="text-sm">
+            Show images in this option (visual only)
+          </span>
+        </div>
+
         <div className="flex gap-2">
           <div className="w-1/2">
             <h3 className="text-white font-ArialRegular mb-1 text-sm">

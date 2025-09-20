@@ -23,10 +23,6 @@ export const TermsConditions = () => {
     const sec = sections.find((s) => s.key === key);
     if (!sec) return null;
 
-    // a) Des-escapar comillas, barras y slashes:
-    //  - \\" => "
-    //  - \\\\ => \
-    //  - \\/  => /
     const unescaped = sec.html
       .replace(/\\"/g, '"')
       .replace(/\\\\/g, "\\")

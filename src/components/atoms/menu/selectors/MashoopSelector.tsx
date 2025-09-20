@@ -15,21 +15,12 @@ type MashoopSelectorProps = {
   minSelectable: number;
   maxSelectable: number;
   options: MashoopOption[];
-  selectedCounts?: Record<string, number>;
+  selectedCounts?: Record<string, number | string[]>;
   onChange: (counts: Record<string, number>) => void;
   // 🆕 límites globales (packs)
   packMaxItems?: number; // p.ej. 12; si undefined => sin límite global
   otherGroupsMinRequired?: number; // suma de minSelectable de otros grupos (p.ej. 1 si desserts min=1)
   globalSelectedExcludingThis?: number; // total ya elegido en otros grupos
-  // 🆕 recibe callback opcional para enviar selecciones con extra
-  onSelectionsChange?: (
-    selections: {
-      optionId: string;
-      name: string;
-      count: number;
-      unitExtra: number;
-    }[]
-  ) => void;
 };
 
 const MashoopSelector: React.FC<MashoopSelectorProps> = ({
@@ -41,35 +32,27 @@ const MashoopSelector: React.FC<MashoopSelectorProps> = ({
   packMaxItems,
   otherGroupsMinRequired,
   globalSelectedExcludingThis,
-  onSelectionsChange,
 }) => {
   const [counts, setCounts] = useState<Record<string, number>>(() => {
     const init: Record<string, number> = {};
-    options.forEach((o) => {
-      init[o.id] = selectedCounts[o.id] ?? 0;
-    });
+    if (Array.isArray(selectedCounts)) {
+      // viene como lista de ids repetidos → contar ocurrencias
+      for (const id of selectedCounts) {
+        init[id] = (init[id] ?? 0) + 1;
+      }
+      // completa con 0 los que no vienen
+      for (const o of options) if (init[o.id] == null) init[o.id] = 0;
+    } else {
+      // viene como Record
+      // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+      //@ts-expect-error
+      for (const o of options) init[o.id] = selectedCounts[o.id] ?? 0;
+    }
     return init;
   });
 
-  // SOLO counts en deps, no onChange
   useEffect(() => {
     onChange(counts);
-    // 🆕 construir selecciones con extra y notificar arriba
-    if (onSelectionsChange) {
-      const selections = Object.entries(counts)
-        .map(([id, count]) => {
-          const opt = options.find((o) => o.id === id);
-          return {
-            optionId: id,
-            name: opt?.name ?? "",
-            count: Number(count) || 0,
-            unitExtra: Number(opt?.extraPrice) || 0,
-          };
-        })
-        .filter((s) => s.count > 0);
-
-      onSelectionsChange(selections);
-    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [counts]);
 
@@ -90,10 +73,6 @@ const MashoopSelector: React.FC<MashoopSelectorProps> = ({
     globalSelectedExcludingThis,
     maxSelectable,
   ]);
-
-  console.log("packMaxItems");
-  console.log(packMaxItems);
-  console.log(otherGroupsMinRequired + globalSelectedExcludingThis);
 
   const handleIncrement = (id: string) => {
     setCounts((prev) => {

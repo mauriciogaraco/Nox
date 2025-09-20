@@ -15,6 +15,8 @@ import { Category } from "@/types/system";
 import { DataError } from "@/components/atoms/DataError";
 import { TableSkeleton } from "@/components/skeletons/TableSkeleton";
 import DEfaultImage from "../../assets/base/illustration-gallery-icon.png";
+import ExportCsvButton from "@/components/admin/ExportCsvButton";
+import ImportPopover from "@/components/admin/Popover";
 
 export const Categories = () => {
   // State for the list of categories
@@ -33,8 +35,8 @@ export const Categories = () => {
   const [activeFilter, setActiveFilter] = useState<"all" | "active">("all");
   const [nameFilter, setNameFilter] = useState("");
   const [orderBy, setOrderBy] = useState<
-    "Newest" | "Oldest" | "Best Selling" | "Worst Selling"
-  >("Newest");
+    "Newest" | "Oldest" | "Best Selling" | "Worst Selling" | "API Order"
+  >("API Order");
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 10;
 
@@ -64,6 +66,7 @@ export const Categories = () => {
         .includes(nameFilter.toLowerCase());
       return statusCondition && nameCondition;
     });
+    if (orderBy === "API Order") return filtered;
 
     // Sorting the filtered categories
     filtered.sort((a, b) => {
@@ -146,12 +149,16 @@ export const Categories = () => {
               <PlusIcon className="h-5 w-5 mr-1" />
               Add Category
             </button>
-            <button className="border border-gray-600 hover:bg-gray-800 text-white px-4 py-2 rounded-md">
-              Import
-            </button>
-            <button className="border border-gray-600 hover:bg-gray-800 text-white px-4 py-2 rounded-md">
-              Export
-            </button>
+            <ImportPopover
+              buttonLabel="Import"
+              // buttonClassName="tu tailwind aquí si quieres cambiar estilos"
+              type="Category"
+              onComplete={(res) => {
+                // refresca tabla / toasts / etc.
+                console.log("Import done:", res);
+              }}
+            />
+            <ExportCsvButton entity="Category" />
           </div>
         </div>
 
@@ -225,6 +232,7 @@ export const Categories = () => {
                         "Oldest",
                         "Best Selling",
                         "Worst Selling",
+                        "API Order",
                       ].map((order) => (
                         <Menu.Item key={order}>
                           {({ active }) => (
@@ -236,6 +244,7 @@ export const Categories = () => {
                                     | "Oldest"
                                     | "Best Selling"
                                     | "Worst Selling"
+                                    | "API Order"
                                 );
                                 setCurrentPage(1);
                               }}

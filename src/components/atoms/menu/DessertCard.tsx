@@ -60,22 +60,28 @@ const ProductCard: React.FC<ProductCardProps> = ({
     if (hasRequiredOptions) {
       // Llévalo a pantalla de selección
       navigate(`/products/${p.category}/${p.id}`);
+      return;
     } else {
       // Agrégalo directo al carrito con cantidad=1
+      // Elegir precio base (usa sellPrice si viene y es > 0)
+      const hasSell = typeof p.sellPrice === "number" && p.sellPrice > 0;
+      const unitBase = hasSell ? (p.sellPrice as number) : p.price;
+
       const productToAdd = {
         id: p.id,
         name: p.name,
-        price: p.sellPrice,
+        basePrice: unitBase, // ← precio sin extras
+        price: unitBase, // ← precio unitario mostrado (base + extras; sin extras aquí)
         quantity: 1,
-        categoryId: p.categoryId,
-        imageUrl: p.imageLeft.url,
-        blurHashImage: p.imageLeft.blurHash,
-
-        options: [],
+        options: [], // sin opciones requeridas, entra vacío
         specifications: p.specifications ?? "",
+        imageUrl: p.imageLeft?.url ?? DEfaultImage,
+        blurHashImage: p.imageLeft?.blurHash ?? "",
+        // categoryId: p.categoryId,        // (opcional) solo si lo añadiste al tipo Product del orderSlice
       };
 
       dispatch(addProduct(productToAdd));
+      console.log("Added to cart:", productToAdd);
       toast({
         title: "✅ Added to cart!",
         description: "Item added with quantity 1.",
@@ -172,13 +178,21 @@ const ProductCard: React.FC<ProductCardProps> = ({
           <p className="text-sm font-ArialRegular text-[#92b1dd]">
             {description}
           </p>
-          {sellPrice && sellPrice > price ? (
-            <span className="text-lg text-white font-ArialBold line-through">
-              $ {sellPrice.toFixed(2)}
+          {sellPrice && sellPrice < price ? (
+            <>
+              <span className="text-lg text-white font-ArialBold line-through">
+                $ {price.toFixed(2)}
+              </span>{" "}
+              <span className="text-lg text-white font-ArialBold">
+                $ {sellPrice.toFixed(2)}
+              </span>
+            </>
+          ) : (
+            <span className="text-lg text-white font-ArialBold">
+              {" "}
+              $ {price.toFixed(2)}
             </span>
-          ) : null}
-
-          <span className="text-lg text-white font-ArialBold"> $ {price}</span>
+          )}
         </div>
       </div>
 

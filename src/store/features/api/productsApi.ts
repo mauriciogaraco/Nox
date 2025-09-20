@@ -55,16 +55,21 @@ export const productsApi = apiSlice.injectEndpoints({
      // ✅ Importar desde Google Sheets CSV (dryRun o real)
     importProductsFromCsv: build.mutation<
       ImportSummary,
-      { csvUrl: string; dryRun?: boolean }
+     
+      { type: 'Product' | 'Category'; csvUrl: string; dryRun?: boolean}
     >({
-      query: ({ csvUrl, dryRun }) => ({
+      query: ({ type, csvUrl, dryRun }) => ({
         url: '/googleSheet/import', 
         method: 'POST',
-        body: { csvUrl, dryRun },
+        body: { type, csvUrl, dryRun },
       }),
       // invalidar lista para forzar refetch si hubo inserciones reales
-      invalidatesTags: (_res, _err, args) =>
-        args?.dryRun ? [] : [{ type: 'Product', id: 'LIST' }],
+  invalidatesTags: (_res, _err, args) =>
+  args?.dryRun
+    ? []
+    : args.type === 'Category'
+      ? [{ type: 'Category', id: 'LIST' }]
+      : [{ type: 'Product', id: 'LIST' }],
     }),
 
     // 4. Actualizar producto

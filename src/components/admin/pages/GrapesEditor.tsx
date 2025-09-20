@@ -6,7 +6,6 @@ import axios from "axios";
 import "grapesjs/dist/css/grapes.min.css";
 import { LoadingSVG } from "@/components/svg/LoadingSVG";
 import { useNavigate } from "react-router-dom";
-import { baseUrl } from "@/store/features/api/apiSlice";
 import { toast } from "@/hooks/use-toast";
 
 export interface Section {
@@ -21,6 +20,8 @@ interface GrapesEditorProps {
   initialCss?: string;
   onSaveSections: (sections: Section[], css: string) => void;
 }
+
+const baseUrl = import.meta.env.VITE_API_URL;
 
 const GrapesEditor: React.FC<GrapesEditorProps> = ({
   slug,

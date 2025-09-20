@@ -1,16 +1,23 @@
 {
   "compilerOptions": {
-     "resolveJsonModule": true,
-    "target": "es5",
-    "lib": ["dom", "esnext"],
+    "target": "ES2020",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "lib": ["DOM", "ESNext"],
     "jsx": "react-jsx",
-    "moduleResolution": "node",
-    "strict": false,
+
+    "resolveJsonModule": true,
     "esModuleInterop": true,
     "skipLibCheck": true,
+
+    "strict": false,
     "baseUrl": ".",
     "paths": {
       "@/*": ["./src/*"]
-    }
-  }
+    },
+
+    "types": ["vite/client"],
+    "noEmit": true
+  },
+  "include": ["src"]
 }

@@ -26,18 +26,18 @@ const ItemCards: React.FC = () => {
   );
 
   // 2️⃣ Handlers de cantidad
-  const handleIncrement = (id: string) => {
-    dispatch(incrementProductQuantity({ id, increment: 1 }));
+  const handleIncrement = (lineKey: string) => {
+    dispatch(incrementProductQuantity({ lineKey, increment: 1 }));
     if (storeConfig) {
       dispatch(recalculateTotals(storeConfig));
     }
   };
 
-  const handleDecrementOrRemove = (id: string, quantity: number) => {
+  const handleDecrementOrRemove = (lineKey: string, quantity: number) => {
     if (quantity > 1) {
-      dispatch(incrementProductQuantity({ id, increment: -1 }));
+      dispatch(incrementProductQuantity({ lineKey, increment: -1 }));
     } else {
-      dispatch(removeProduct(id));
+      dispatch(removeProduct(lineKey));
     }
     if (storeConfig) {
       dispatch(recalculateTotals(storeConfig));
@@ -72,7 +72,7 @@ const ItemCards: React.FC = () => {
             </thead>
             <tbody className="divide-y divide-gray-200">
               {products.map((p) => (
-                <tr key={p.id}>
+                <tr key={p.lineKey}>
                   {/* Product */}
                   <td className="px-6 py-4">
                     <div className="flex items-center space-x-4">
@@ -106,7 +106,7 @@ const ItemCards: React.FC = () => {
                       {p.quantity > 1 ? (
                         <button
                           onClick={() =>
-                            handleDecrementOrRemove(p.id, p.quantity)
+                            handleDecrementOrRemove(p.lineKey, p.quantity)
                           }
                           className="p-1 bg-sapphire-800 rounded hover:bg-sapphire-900 transition"
                         >
@@ -115,7 +115,7 @@ const ItemCards: React.FC = () => {
                       ) : (
                         <button
                           onClick={() =>
-                            handleDecrementOrRemove(p.id, p.quantity)
+                            handleDecrementOrRemove(p.lineKey, p.quantity)
                           }
                           className="p-1 bg-sapphire-800 rounded hover:bg-sapphire-900 transition"
                         >
@@ -131,7 +131,7 @@ const ItemCards: React.FC = () => {
                           if (!isNaN(newQty) && newQty > 0) {
                             dispatch(
                               incrementProductQuantity({
-                                id: p.id,
+                                lineKey: p.lineKey,
                                 increment: newQty - p.quantity,
                               })
                             );
@@ -143,7 +143,7 @@ const ItemCards: React.FC = () => {
                         className="w-16 text-center border-gray-700  font-ArialBold  border rounded px-2 py-1 text-gray-900"
                       />
                       <button
-                        onClick={() => handleIncrement(p.id)}
+                        onClick={() => handleIncrement(p.lineKey)}
                         className="p-1 bg-sapphire-800 rounded hover:bg-sapphire-900 transition"
                       >
                         <FiPlus />

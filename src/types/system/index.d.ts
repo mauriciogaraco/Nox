@@ -75,13 +75,14 @@ export interface OptionGroup {
 }
 
 export interface OptionValue {
-  description(description: any): unknown;
+  productRefId?: string | null;
   id: string;
   groupId: string;
   name: string;
   extraPrice: number;
   imageUrl: string;
   description:string?;
+isAvailable:boolean,
   ProductOptionValue?: ProductOptionValue[];
 }
 

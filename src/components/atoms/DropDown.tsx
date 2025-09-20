@@ -24,7 +24,7 @@ export const Dropdown = ({
   return (
     <Menu as="div" className="relative inline-block text-left w-full">
       <Menu.Button
-        className={`w-full text-left  ${borderColor} ${focusBorder}  ${styles} flex items-center justify-between`}
+        className={`w-full text-left  ${borderColor} ${focusBorder} p-1 rounded-md ${styles} flex items-center justify-between`}
       >
         <span className="text-gray-200">{label}</span>
         <ChevronDownIcon className="h-5 w-5 text-gray-400" />

@@ -4,18 +4,10 @@ import { useSelector, useDispatch } from "react-redux";
 import { Blurhash } from "react-blurhash";
 import { RootState } from "@/store/store";
 // ajusta la ruta si es necesario
-import {
-  addProduct,
-  recalculateTotals,
-} from "@/store/features/slices/orderSlice";
+import { addProduct } from "@/store/features/slices/orderSlice";
 import { useGetProductSuggestionsQuery } from "@/store/features/api/productsApi";
-import { StoreConfig } from "@/store/features/api/storeConfigApi";
 
-interface Props {
-  storeConfig: StoreConfig;
-}
-
-export function MissingSomething({ storeConfig }: Props) {
+export function MissingSomething() {
   const dispatch = useDispatch();
   const cartItems = useSelector((s: RootState) => s.orders.products);
   const firstProductId = cartItems[0]?.id;
@@ -31,24 +23,24 @@ export function MissingSomething({ storeConfig }: Props) {
   const [loaded, setLoaded] = useState<Record<string, boolean>>({});
 
   const handleAdd = (item: (typeof suggestions)[0]) => {
+    const hasSell = typeof item.sellPrice === "number" && item.sellPrice > 0;
+    const unitBase = hasSell ? item.sellPrice : item.price;
     dispatch(
       addProduct({
         id: item.id,
         name: item.name,
-        price: item.price,
+        basePrice: unitBase, // ← precio base sin extras
+        price: unitBase, // ← precio unitario final mostrado (base + extras; aquí sin extras)
         quantity: 1,
-        blurHashImage: item.imageLeft.blurHash,
-        imageUrl: item.imageLeft.url,
+        blurHashImage: item.imageLeft?.blurHash ?? "",
+        imageUrl: item.imageLeft?.url ?? "",
         // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-        //@ts-ignore
+        // @ts-ignore (si tu Product del orderSlice aún no tiene categoryId, quítalo)
         categoryId: item.categoryId,
-        options: [], // o los que quieras pasar
+        options: [],
         specifications: "",
       })
     );
-    if (storeConfig) {
-      dispatch(recalculateTotals(storeConfig)); // ✅ recalcula
-    }
   };
 
   if (!firstProductId || isError || (!isLoading && suggestions.length === 0)) {
@@ -117,9 +109,22 @@ export function MissingSomething({ storeConfig }: Props) {
                   />
                 </div>
                 <span className="text-sm font-ArialBold">{item.name}</span>
-                <span className="text-sm font-ArialRegular">
-                  ${item.price.toFixed(2)}
-                </span>
+
+                {item.sellPrice != null &&
+                Number(item.sellPrice) < Number(item.price) ? (
+                  <>
+                    <span className="text-sm line-through opacity-60 font-ArialRegular">
+                      ${Number(item.price).toFixed(2)}
+                    </span>
+                    <span className="text-base font-ArialRegular">
+                      ${Number(item.sellPrice).toFixed(2)}
+                    </span>
+                  </>
+                ) : (
+                  <span className="text-base font-ArialRegular">
+                    ${Number(item.price).toFixed(2)}
+                  </span>
+                )}
               </button>
               <button
                 type="button"

@@ -2,6 +2,7 @@
 import { createSlice, PayloadAction } from '@reduxjs/toolkit';
 
 export interface User {
+  lastName?: string;
   id:    string;
   email: string;
   name?: string;

@@ -112,7 +112,6 @@ const Menu = () => {
         darkTheme={true}
       />
     );
-  console.log(dataMenu);
 
   return (
     <div className="menu-wrapper">

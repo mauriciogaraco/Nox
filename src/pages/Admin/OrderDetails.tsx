@@ -371,11 +371,8 @@ export const OrderDetails: React.FC = () => {
             <h2 className="font-semibold">Order Attribution</h2>
             <div className="text-sm text-gray-300">
               <p>
-                <span className="font-medium">Origin:</span>{" "}
-                {order.customerAddress ===
-                "422 E Campbell Ave, Campbell, CA 95008"
-                  ? "Pickup"
-                  : "Delivery"}
+                <span className="font-medium">Origin:</span>
+                {" Pick up "}
               </p>
             </div>
           </div>

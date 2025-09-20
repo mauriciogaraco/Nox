@@ -19,6 +19,8 @@ import { TableSkeleton } from "@/components/skeletons/TableSkeleton";
 import { toast } from "@/hooks/use-toast";
 import ImportPopover from "@/components/admin/Popover";
 
+import ExportCsvButton from "@/components/admin/ExportCsvButton";
+
 export const Products = () => {
   // 1️⃣ Load products from server
   const { data: products, isLoading, isError } = useGetProductsQuery();
@@ -161,14 +163,13 @@ export const Products = () => {
                 <ImportPopover
                   buttonLabel="Import"
                   // buttonClassName="tu tailwind aquí si quieres cambiar estilos"
-                  onComplete={(res) => {
-                    // refresca tabla / toasts / etc.
-                    console.log("Import done:", res);
-                  }}
+                  type="Product"
                 />
-                <button className="border border-gray-600 hover:bg-gray-800 text-white px-4 py-2 rounded-md">
+                <ExportCsvButton entity="Product" />
+
+                {/*  <button className="border border-gray-600 hover:bg-gray-800 text-white px-4 py-2 rounded-md">
                   Export
-                </button>
+                </button> */}
               </div>
             </div>
 

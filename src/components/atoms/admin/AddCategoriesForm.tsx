@@ -24,6 +24,7 @@ import { useEffect, useState } from "react";
 import { ModalImages } from "./ModalImages";
 import { useGetImagesQuery } from "@/store/features/api/uploadApi";
 import { InputNumber } from "@/components/ui/InputNumber";
+import { toast } from "@/hooks/use-toast";
 
 interface AddCategoryFormProps {
   onClose: () => void;
@@ -38,7 +39,7 @@ const categorySchema = z.object({
   longDescription: z.string().nonempty("Long desc is required"),
   onCarousel: z.boolean(),
   sortOrder: z.number(),
-  avaible: z.enum(["AVAILABLE", "DISABLED", "OUT_OF_STOCK"]),
+  status: z.enum(["AVAILABLE", "DISABLED", "OUT_OF_STOCK"]),
 });
 
 type CategoryFormData = z.infer<typeof categorySchema>;
@@ -74,7 +75,7 @@ export default function AddCategoryForm({
       shortDescription: category?.shortDescription ?? "",
       longDescription: category?.longDescription ?? "",
       onCarousel: category?.onCarousel ?? false,
-      avaible: category?.status ?? "AVAILABLE",
+      status: category?.status ?? "AVAILABLE",
     },
   });
 
@@ -88,17 +89,41 @@ export default function AddCategoryForm({
       if (category?.id) {
         // Modo edición
         //@ts-ignore
-        saved = await updateCategory({ id: category.id, ...data }).unwrap();
+        saved = await updateCategory({
+          id: category.id,
+          ...data,
+          status: data.status as Category["status"],
+        }).unwrap();
+        toast({
+          className:
+            "bg-white text-gray-800 border border-gray-200 shadow-lg rounded-lg p-4",
+          title: "✅ Success",
+          description: "Update Category Successfully",
+        });
       } else {
         // Modo creación
-        saved = await createCategory(data).unwrap();
+        saved = await createCategory({
+          ...data,
+          status: data.status as Category["status"],
+        }).unwrap();
       }
+      toast({
+        className:
+          "bg-white text-gray-800 border border-gray-200 shadow-lg rounded-lg p-4",
+        title: "✅ Success",
+        description: "Create Category Successfully",
+      });
       // opcional: avisar al componente padre
       onSave?.(saved);
       onClose();
     } catch (err) {
       // aquí ya RTK Query ha llenado createError o updateError
-      console.error("Error saving category:", err);
+      toast({
+        className:
+          "bg-white text-gray-800 border border-gray-200 shadow-lg rounded-lg p-4",
+        title: "❌ Error",
+        description: err.message || "error to save product",
+      });
     }
   };
 
@@ -265,16 +290,16 @@ export default function AddCategoryForm({
               </div>
               {/* Status */}
               <div>
-                <label htmlFor="avaible" className="block text-sm mb-1">
+                <label htmlFor="status" className="block text-sm mb-1">
                   Status
                 </label>
                 <Controller
-                  name="avaible"
+                  name="status"
                   control={control}
                   defaultValue={category?.status ?? "AVAILABLE"}
                   render={({ field }) => (
                     <Select value={field.value} onValueChange={field.onChange}>
-                      <SelectTrigger id="avaible" className="w-full">
+                      <SelectTrigger id="status" className="w-full">
                         <SelectValue placeholder="Select status" />
                       </SelectTrigger>
                       <SelectContent>
