@@ -48,6 +48,7 @@ export enum Roles {
 
 // ——— Modelos ———
 export interface Category {
+  sortOrder?: number;
   id: string;
   name: string;
   accumulated:number?;
@@ -68,20 +69,28 @@ export interface OptionGroup {
   maxSelectable: number;
   productOptions?: ProductOption[];
   OptionValue?: OptionValue[];
+  categoryId?: string;
+  optionGroupIdToClone?:string;
+  showImages?: boolean
 }
 
 export interface OptionValue {
-  description(description: any): unknown;
+  productRefId?: string | null;
   id: string;
   groupId: string;
   name: string;
   extraPrice: number;
   imageUrl: string;
   description:string?;
+isAvailable:boolean,
   ProductOptionValue?: ProductOptionValue[];
 }
 
 export interface Product {
+  packOptionSurcharge?: number;
+  isCustomizable?: boolean;
+  packMaxItems?: number;
+  hasRequiredOptions?: boolean;
   id: string;
   name: string;
   price: number;
@@ -144,6 +153,9 @@ export interface Order {
   customerPhone: string;
   customerAddress: string;
   specifications: string?;
+  postalCode?:string;
+  billingState?:string;
+  billingCity:string;
   items?: OrderItem[];
 }
 export interface OrderCustomer  {

@@ -3,17 +3,17 @@ import { FaTimes } from "react-icons/fa";
 import { FiPlus, FiMinus, FiTrash2 } from "react-icons/fi";
 import { useDispatch, useSelector } from "react-redux";
 
-//import drinksIMg from "../../assets/Imnsomnia fotos/drinks1.png";
-
 import {
   // addProduct,
   incrementProductQuantity,
   removeProduct,
 } from "@/store/features/slices/orderSlice";
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useNavigate } from "react-router-dom";
 import { MissingSomething } from "./MissingSomething";
+import { useGetStoreConfigQuery } from "@/store/features/api/storeConfigApi";
+import { makeSelectTotals } from "@/store/features/slices/totalSelector";
 
 export interface MissingItem {
   id: number;
@@ -30,25 +30,23 @@ interface Props {
   modalType?: "checkout" | "order" | "address";
 }
 
-// Items iniciales para la sección Missing Something?
-/*const initialMissingItems: MissingItem[] = [
-  {
-    id: 1,
-    name: "check milk",
-    price: 4.9,
-    image: drinksIMg,
-    options: []
-  },
-];*/
-
 export default function CustomModal({ isOpen, setIsOpen, modalType }: Props) {
   const dispatch = useDispatch();
   const navigate = useNavigate();
-  const orderState = useSelector((state: RootState) => state.orders);
-  // const [localMissingItems, setLocalMissingItems] =
-  // useState<MissingItem[]>(initialMissingItems);
 
+  const { data: storeConfig } = useGetStoreConfigQuery();
   // Deshabilitar el scroll del body cuando el modal esté abierto
+
+  // Productos del carrito para renderizar
+  const products = useSelector((state: RootState) => state.orders.products);
+
+  // Selector fábrica memoizado con la storeConfig actual
+  const selectTotals = useMemo(
+    () => makeSelectTotals(storeConfig),
+    [storeConfig]
+  );
+  const totals = useSelector(selectTotals);
+
   useEffect(() => {
     if (isOpen) {
       document.body.style.overflow = "hidden";
@@ -62,44 +60,23 @@ export default function CustomModal({ isOpen, setIsOpen, modalType }: Props) {
   }, [isOpen]);
 
   // Incrementa la cantidad del producto
-  const handleIncrement = (id: string) => {
-    dispatch(incrementProductQuantity({ id, increment: 1 }));
+  const handleIncrement = (lineKey: string) => {
+    dispatch(incrementProductQuantity({ lineKey, increment: 1 }));
   };
 
   // Si la cantidad es mayor a 1, decrementa; si es 1, elimina el producto
   const handleDecrementOrRemove = (product: {
-    id: string;
+    lineKey: string;
     quantity: number;
   }) => {
     if (product.quantity > 1) {
-      dispatch(incrementProductQuantity({ id: product.id, increment: -1 }));
+      dispatch(
+        incrementProductQuantity({ lineKey: product.lineKey, increment: -1 })
+      );
     } else {
-      dispatch(removeProduct(product.id));
+      dispatch(removeProduct(product.lineKey));
     }
   };
-
-  // Agrega el item missing al carrito y lo remueve de la lista de missing items
-  {
-    /* const handleAddMissingItem = (item: MissingItem) => {
-    const exists = orderState.products.find((p) => p.id === item.id.toString());
-    if (exists) {
-      dispatch(incrementProductQuantity({ id: exists.id, increment: 1 }));
-    } else {
-      dispatch(
-        addProduct({
-          id: item.id.toString(),
-          name: item.name,
-          price: item.price,
-          quantity: 1,
-          categoryId: item.categoryId, // asegúrate de que MissingItem lo incluya
-          options: item.options || [],
-          specifications: "",
-        })
-      );
-    }
-    setLocalMissingItems((prev) => prev.filter((mi) => mi.id !== item.id));
-  }; */
-  }
 
   const handlecheckout = () => {
     setIsOpen(false);
@@ -137,7 +114,7 @@ export default function CustomModal({ isOpen, setIsOpen, modalType }: Props) {
             >
               {/* Encabezado con "My Bag" y botón de cerrar */}
               <div className="flex justify-between items-center p-4 border-b">
-                <h2 className="text-3xl font-ArialBold text-blue-500">
+                <h2 className="text-3xl font-ArialBold text-sapphire-800">
                   My Bag
                 </h2>
                 <button onClick={() => setIsOpen(false)}>
@@ -147,8 +124,8 @@ export default function CustomModal({ isOpen, setIsOpen, modalType }: Props) {
               {/* Contenedor de productos con scroll vertical */}
               <div className="flex-1 overflow-y-auto p-4">
                 <div className="space-y-3 border-b pb-4">
-                  {orderState.products.map((p) => (
-                    <div key={p.id}>
+                  {products.map((p) => (
+                    <div key={p.lineKey}>
                       <div className="flex justify-between items-center mt-2">
                         <div className="flex items-center">
                           <img
@@ -168,7 +145,8 @@ export default function CustomModal({ isOpen, setIsOpen, modalType }: Props) {
                                   className="mt-1 text-gray-400"
                                 >
                                   <p className="text-xs font-semibold">
-                                    {ops.name} (${ops.extraPrice})
+                                    {ops.name} (${ops.extraPrice}){" "}
+                                    {ops.quantity > 1 && `x${ops.quantity}`}
                                   </p>
                                 </div>
                               ))}
@@ -176,26 +154,18 @@ export default function CustomModal({ isOpen, setIsOpen, modalType }: Props) {
                         </div>
                         {/* Botones para modificar la cantidad */}
                         <div className="flex items-center space-x-2">
-                          {p.quantity > 1 ? (
-                            <button
-                              onClick={() => handleDecrementOrRemove(p)}
-                              className="p-1 bg-gray-200 rounded"
-                            >
-                              <FiMinus />
-                            </button>
-                          ) : (
-                            <button
-                              onClick={() => handleDecrementOrRemove(p)}
-                              className="p-1 bg-gray-200 rounded"
-                            >
-                              <FiTrash2 />
-                            </button>
-                          )}
+                          <button
+                            onClick={() => handleDecrementOrRemove(p)}
+                            className="p-1 bg-gray-200 rounded"
+                          >
+                            {p.quantity > 1 ? <FiMinus /> : <FiTrash2 />}
+                          </button>
+
                           <span className="text-md p-2 font-ArialBold">
                             {p.quantity}
                           </span>
                           <button
-                            onClick={() => handleIncrement(p.id)}
+                            onClick={() => handleIncrement(p.lineKey)}
                             className="p-1 bg-gray-200 rounded"
                           >
                             <FiPlus />
@@ -225,7 +195,7 @@ export default function CustomModal({ isOpen, setIsOpen, modalType }: Props) {
                   onClick={handlecheckout}
                   className="w-full py-3 bg-mustard-yellow-400 text-black-night-950 font-ArialBold rounded-full hover:bg-mustard-yellow-500"
                 >
-                  Checkout ${orderState.totals.subTotal}
+                  Checkout ${totals.subTotal.toFixed(2)}
                 </button>
               </div>
             </motion.div>

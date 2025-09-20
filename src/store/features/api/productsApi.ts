@@ -1,3 +1,5 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
+/* eslint-disable @typescript-eslint/ban-ts-comment */
 /* eslint-disable @typescript-eslint/no-unused-vars */
 // src/features/products/productsApi.ts
 
@@ -9,6 +11,19 @@ interface Menu {
     longDescription: string,
     items: Product[]
 }
+export type ImportSummary = {
+  ok: boolean;
+  total: number;
+  success: number;
+  failed: number;
+  skipped: number;
+  skippedRows?: Array<{ row: number; reason?: string; name?: string }>;
+  //@ts-ignore
+  errors?: any[];
+  dryRun?: boolean;
+  error?: string;
+};
+
 export const productsApi = apiSlice.injectEndpoints({
   endpoints: (build) => ({
 
@@ -35,6 +50,26 @@ export const productsApi = apiSlice.injectEndpoints({
         body: newProd,
       }),
       invalidatesTags: [{ type: 'Product', id: 'LIST' }],
+    }),
+  
+     // ✅ Importar desde Google Sheets CSV (dryRun o real)
+    importProductsFromCsv: build.mutation<
+      ImportSummary,
+     
+      { type: 'Product' | 'Category'; csvUrl: string; dryRun?: boolean}
+    >({
+      query: ({ type, csvUrl, dryRun }) => ({
+        url: '/googleSheet/import', 
+        method: 'POST',
+        body: { type, csvUrl, dryRun },
+      }),
+      // invalidar lista para forzar refetch si hubo inserciones reales
+  invalidatesTags: (_res, _err, args) =>
+  args?.dryRun
+    ? []
+    : args.type === 'Category'
+      ? [{ type: 'Category', id: 'LIST' }]
+      : [{ type: 'Product', id: 'LIST' }],
     }),
 
     // 4. Actualizar producto
@@ -121,5 +156,6 @@ export const {
   useSetProductOptionsMutation,
   useGetProductOptionsQuery,
   useGetProductSuggestionsQuery,
+useImportProductsFromCsvMutation, 
   useGetMenuQuery
 } = productsApi;

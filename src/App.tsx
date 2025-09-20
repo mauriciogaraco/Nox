@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect } from "react";
 import AppRouter from "./routes/AppRouter";
 import Preloader from "./components/containers/Preloader";
 import ImageCoockie from "../src/assets/desing/dulces (2).png";
@@ -8,13 +8,24 @@ import Pattern from "../src/assets/desing/pattern.png";
 import { Elements } from "@stripe/react-stripe-js";
 import { loadStripe } from "@stripe/stripe-js";
 
-const stripePromise = loadStripe(
-  "pk_test_51P4caFDrtegwEnl3baIqBDl1Id2beUGIBBUQOK2UfhThO0buETVWO3RDt5WZgc00Vk4qQa7HgFIENycYkCWuw4Jq00sw8wPXAX"
-);
+const pk = import.meta.env.VITE_Stripe_Public_Key;
+const stripePromise = loadStripe(`${pk}`);
 
 const Images = [Pattern, ImageCoockie];
 
 const App: React.FC = () => {
+  useEffect(() => {
+    const id = setInterval(() => {
+      const overlay = document.querySelector(
+        "[data-radix-dialog-overlay]"
+      ) as HTMLElement | null;
+      if (overlay) {
+        overlay.style.outline = "2px solid red";
+        overlay.style.outlineOffset = "-2px";
+      }
+    }, 500);
+    return () => clearInterval(id);
+  }, []);
   return (
     <div className="relative min-h-screen bg-black-night-950">
       {/* Contenido principal */}

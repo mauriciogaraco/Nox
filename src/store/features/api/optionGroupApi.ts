@@ -4,6 +4,65 @@
 import { OptionGroup, OptionValue } from '@/types/system';
 import { apiSlice } from '../api/apiSlice';
 
+// 🔽 Añade estos tipos (arriba del injectEndpoints, o en tu types)
+type CloneOptionValueToGroupPayload = {
+  valueId: string;
+  targetGroupId: string;
+  override?: {
+    name?: string;
+    extraPrice?: number;
+    imageUrl?: string;
+    description?: string;
+  };
+};type BulkClonePayload =
+  | {
+      sourceValueId: string;
+      targetGroupIds: string[];
+      onConflict?: 'skip' | 'overwrite';
+      matchBy?: 'name' | 'productRefId';
+    }
+  | {
+      template: {
+        name: string;
+        extraPrice?: number;
+        imageUrl?: string;
+        description?: string;
+        productRefId?: string | null;
+      };
+      targetGroupIds: string[];
+      onConflict?: 'skip' | 'overwrite';
+      matchBy?: 'name' | 'productRefId';
+    };
+
+type BulkCloneResponse = {
+  created: number;
+  updated: number;
+  skipped: number;
+  results: Array<{ groupId: string; action: 'created'|'updated'|'skipped'; valueId: string }>;
+};
+
+
+
+type CreateOptionValueFromProductPayload = {
+  targetGroupId: string;
+  productRefId: string;
+  override?: {
+    name?: string;
+    extraPrice?: number;
+    imageUrl?: string;
+    description?: string;
+  };
+};
+
+type BulkStatusPayload =
+  | { isAvailable: boolean; name: string | string[] }
+  | { isAvailable: boolean; productRefId: string };
+
+type BulkStatusResponse = { count: number };
+
+
+
+
 export const optionGroupApi = apiSlice.injectEndpoints({
   endpoints: (build) => ({
 
@@ -53,7 +112,7 @@ export const optionGroupApi = apiSlice.injectEndpoints({
     // 5. Borrar grupo
     deleteOptionGroup: build.mutation<{ success: boolean; groupId: string }, string>({
       query: (groupId) => ({
-        url: `/${groupId}`,           // tal como lo tienes en tu router
+        url: `/option-group/${groupId}`,           // tal como lo tienes en tu router
         method: 'DELETE',
       }),
        invalidatesTags: (_res, _err, groupId) => [
@@ -121,10 +180,54 @@ export const optionGroupApi = apiSlice.injectEndpoints({
         { type: 'OptionValue', id: 'LIST' },
       ],
     }),
+// ✅ 11) Clonar un OptionValue a otro grupo
+cloneOptionValueToGroup: build.mutation<OptionValue, CloneOptionValueToGroupPayload>({
+  query: ({ valueId, targetGroupId, override }) => ({
+    url: `/option-values/${valueId}/clone-to-group`,
+    method: 'POST',
+    body: { targetGroupId, override },
+  }),
+  invalidatesTags: (_res, _err, { targetGroupId }) => [
+    { type: 'OptionValue' as const, id: 'LIST' },
+    { type: 'OptionGroup' as const, id: targetGroupId },
+  ],
+}),
 
+// ✅ 12) Crear OptionValue desde un Product (productRefId)
+createOptionValueFromProduct: build.mutation<OptionValue, CreateOptionValueFromProductPayload>({
+  query: ({ targetGroupId, productRefId, override }) => ({
+    url: `/option-values/from-product`,
+    method: 'POST',
+    body: { targetGroupId, productRefId, override },
+  }),
+  invalidatesTags: (_res, _err, { targetGroupId }) => [
+    { type: 'OptionValue' as const, id: 'LIST' },
+    { type: 'OptionGroup' as const, id: targetGroupId },
+  ],
+}),
+
+// ✅ 13) Activar/Desactivar en lote (bulk availability)
+bulkUpdateOptionValuesStatus: build.mutation<BulkStatusResponse, BulkStatusPayload>({
+  query: (payload) => ({
+    url: `/option-values/bulk-status`,
+    method: 'POST',
+    body: payload,
+  }),
+  invalidatesTags: [{ type: 'OptionValue' as const, id: 'LIST' }],
+}),
+bulkCloneOptionValue: build.mutation<BulkCloneResponse, BulkClonePayload>({
+  query: (payload) => ({
+    url: `/option-values/bulk-clone`,
+    method: 'POST',
+    body: payload,
+  }),
+  // Invalidar lo necesario; por simplicidad, invalida lista general
+  invalidatesTags: [{ type: 'OptionValue', id: 'LIST' }],
+}),
   }),
   overrideExisting: false,
 });
+
 
 // Hooks auto-generados
 export const {
@@ -138,4 +241,8 @@ export const {
   useCreateOptionValueMutation,
   useUpdateOptionValueMutation,
   useDeleteOptionValueMutation,
+  useCloneOptionValueToGroupMutation,
+  useCreateOptionValueFromProductMutation,
+  useBulkUpdateOptionValuesStatusMutation,
+  useBulkCloneOptionValueMutation
 } = optionGroupApi;

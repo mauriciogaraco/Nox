@@ -1,4 +1,3 @@
-/* eslint-disable react-refresh/only-export-components */
 import { loadStripe } from "@stripe/stripe-js";
 import { Elements } from "@stripe/react-stripe-js";
 import { useNavigate } from "react-router-dom";
@@ -7,9 +6,8 @@ import { FaChevronRight } from "react-icons/fa6";
 
 import PaymentForm from "./PaymentForm";
 
-export const stripePromise = loadStripe(
-  "pk_test_51P4caFDrtegwEnl3baIqBDl1Id2beUGIBBUQOK2UfhThO0buETVWO3RDt5WZgc00Vk4qQa7HgFIENycYkCWuw4Jq00sw8wPXAX"
-);
+const pk = import.meta.env.VITE_Stripe_Public_Key;
+const stripePromise = loadStripe(`${pk}`);
 
 export const Checkout = () => {
   const navigate = useNavigate();

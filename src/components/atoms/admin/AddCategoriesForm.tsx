@@ -19,6 +19,12 @@ import {
   useCreateCategoryMutation,
   useUpdateCategoryMutation,
 } from "@/store/features/api/categoriesApi";
+import { LuImagePlus } from "react-icons/lu";
+import { useEffect, useState } from "react";
+import { ModalImages } from "./ModalImages";
+import { useGetImagesQuery } from "@/store/features/api/uploadApi";
+import { InputNumber } from "@/components/ui/InputNumber";
+import { toast } from "@/hooks/use-toast";
 
 interface AddCategoryFormProps {
   onClose: () => void;
@@ -32,7 +38,8 @@ const categorySchema = z.object({
   shortDescription: z.string().nonempty("Short desc is required"),
   longDescription: z.string().nonempty("Long desc is required"),
   onCarousel: z.boolean(),
-  avaible: z.enum(["AVAILABLE", "DISABLED", "OUT_OF_STOCK"]),
+  sortOrder: z.number(),
+  status: z.enum(["AVAILABLE", "DISABLED", "OUT_OF_STOCK"]),
 });
 
 type CategoryFormData = z.infer<typeof categorySchema>;
@@ -47,22 +54,34 @@ export default function AddCategoryForm({
   const [updateCategory, { isLoading: isUpdating }] =
     useUpdateCategoryMutation();
 
+  const { data, isLoading: isLoadingImages } = useGetImagesQuery();
+  const images = data?.images ?? [];
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const [selectedServerImage, setSelectedServerImage] = useState<string>("");
+  const [isImageSelectorOpen, setIsImageSelectorOpen] = useState(false);
   const {
     register,
     control,
+    setValue,
+    reset,
     handleSubmit,
     formState: { errors },
   } = useForm<CategoryFormData>({
     resolver: zodResolver(categorySchema),
     defaultValues: {
       name: category?.name ?? "",
+      sortOrder: category?.sortOrder ?? 1,
       imageUrl: category?.imageUrl ?? "",
       shortDescription: category?.shortDescription ?? "",
       longDescription: category?.longDescription ?? "",
       onCarousel: category?.onCarousel ?? false,
-      avaible: category?.status ?? "AVAILABLE",
+      status: category?.status ?? "AVAILABLE",
     },
   });
+
+  useEffect(() => {
+    reset(category);
+  }, [category, reset]);
 
   const onSubmit = async (data: CategoryFormData) => {
     try {
@@ -70,17 +89,41 @@ export default function AddCategoryForm({
       if (category?.id) {
         // Modo edición
         //@ts-ignore
-        saved = await updateCategory({ id: category.id, ...data }).unwrap();
+        saved = await updateCategory({
+          id: category.id,
+          ...data,
+          status: data.status as Category["status"],
+        }).unwrap();
+        toast({
+          className:
+            "bg-white text-gray-800 border border-gray-200 shadow-lg rounded-lg p-4",
+          title: "✅ Success",
+          description: "Update Category Successfully",
+        });
       } else {
         // Modo creación
-        saved = await createCategory(data).unwrap();
+        saved = await createCategory({
+          ...data,
+          status: data.status as Category["status"],
+        }).unwrap();
       }
+      toast({
+        className:
+          "bg-white text-gray-800 border border-gray-200 shadow-lg rounded-lg p-4",
+        title: "✅ Success",
+        description: "Create Category Successfully",
+      });
       // opcional: avisar al componente padre
       onSave?.(saved);
       onClose();
     } catch (err) {
       // aquí ya RTK Query ha llenado createError o updateError
-      console.error("Error saving category:", err);
+      toast({
+        className:
+          "bg-white text-gray-800 border border-gray-200 shadow-lg rounded-lg p-4",
+        title: "❌ Error",
+        description: err.message || "error to save product",
+      });
     }
   };
 
@@ -102,7 +145,7 @@ export default function AddCategoryForm({
         `}
       >
         <div className="scroll-container max-h-[calc(100vh-2rem)] overflow-y-auto w-full md:max-w-md flex justify-center">
-          <div className="w-full bg-[#0c0014] border border-purple-800 rounded-3xl p-6 text-white overflow-x-hidden">
+          <div className="w-full bg-[#15203a] border border-sapphire-700 rounded-3xl p-6 text-white overflow-x-hidden">
             <div className="flex justify-between items-center mb-4">
               <h2 className="text-xl font-ArialBold">
                 {category ? "Edit Category" : "Add New Category"}
@@ -132,21 +175,39 @@ export default function AddCategoryForm({
               </div>
 
               {/* Image URL */}
-              <div>
-                <label htmlFor="imageUrl" className="block text-sm mb-1">
-                  Image URL
-                </label>
-                <Input
-                  id="imageUrl"
-                  {...register("imageUrl")}
-                  placeholder="https://example.com/image.jpg"
-                  className="w-full"
-                />
-                {errors.imageUrl && (
-                  <p className="text-red-400 text-sm">
-                    {errors.imageUrl.message}
-                  </p>
-                )}
+              <div className="flex flex-row w-full space-x-2 justify-between items-center">
+                <div className="w-full">
+                  <label htmlFor="imageUrl" className="block text-sm mb-1">
+                    Image URL
+                  </label>
+                  <Input
+                    id="imageUrl"
+                    {...register("imageUrl")}
+                    placeholder="https://example.com/image.jpg"
+                    className="w-full"
+                  />
+                  {errors.imageUrl && (
+                    <p className="text-red-400 text-sm">
+                      {errors.imageUrl.message}
+                    </p>
+                  )}
+                </div>
+                <div>
+                  <label
+                    htmlFor="imageUrl"
+                    className="block text-sm mb-1 font-ArialRegular "
+                  >
+                    Select
+                  </label>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="flex items-center justify-center w-14 text-sapphire-900 hover:text-sapphire-800"
+                    onClick={() => setIsImageSelectorOpen(true)}
+                  >
+                    <LuImagePlus />
+                  </Button>
+                </div>
               </div>
 
               {/* Short Description */}
@@ -203,24 +264,42 @@ export default function AddCategoryForm({
                       id="onCarousel"
                       checked={field.value}
                       onCheckedChange={field.onChange}
-                      className="!bg-gray-800 data-[state=checked]:!bg-pink-600"
+                      className="!bg-gray-800 data-[state=checked]:!bg-sapphire-500"
                     />
                   )}
                 />
               </div>
-
+              <div>
+                <label htmlFor="sortOrder" className="block text-sm mb-1">
+                  sort Order
+                </label>
+                <Controller
+                  control={control}
+                  name="sortOrder"
+                  rules={{ required: "Sort order is required" }}
+                  render={({ field }) => (
+                    <InputNumber
+                      variant="integer"
+                      value={field.value ?? 1}
+                      onChange={field.onChange}
+                      placeholder="0.00"
+                      className="w-full border p-2 border-sapphire-200 rounded-md text-white"
+                    />
+                  )}
+                />
+              </div>
               {/* Status */}
               <div>
-                <label htmlFor="avaible" className="block text-sm mb-1">
+                <label htmlFor="status" className="block text-sm mb-1">
                   Status
                 </label>
                 <Controller
-                  name="avaible"
+                  name="status"
                   control={control}
                   defaultValue={category?.status ?? "AVAILABLE"}
                   render={({ field }) => (
                     <Select value={field.value} onValueChange={field.onChange}>
-                      <SelectTrigger id="avaible" className="w-full">
+                      <SelectTrigger id="status" className="w-full">
                         <SelectValue placeholder="Select status" />
                       </SelectTrigger>
                       <SelectContent>
@@ -235,7 +314,7 @@ export default function AddCategoryForm({
               {/* Submit */}
               <Button
                 type="submit"
-                className="w-full bg-pink-600 hover:bg-pink-700"
+                className="w-full bg-sapphire-500 hover:bg-sapphire-400"
                 disabled={(isCreating || isUpdating) && true}
               >
                 {isCreating || isUpdating
@@ -245,6 +324,19 @@ export default function AddCategoryForm({
                   : "Create Category"}
               </Button>
             </form>
+            <ModalImages
+              isOpen={isImageSelectorOpen}
+              onClose={() => {
+                setIsImageSelectorOpen(false);
+                setSelectedServerImage("");
+              }}
+              images={images}
+              loading={isLoadingImages}
+              onSelect={(url) => {
+                setValue("imageUrl", url, { shouldValidate: true });
+                setIsImageSelectorOpen(false);
+              }}
+            />
           </div>
         </div>
       </div>

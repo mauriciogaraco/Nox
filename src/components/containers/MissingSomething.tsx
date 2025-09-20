@@ -23,18 +23,21 @@ export function MissingSomething() {
   const [loaded, setLoaded] = useState<Record<string, boolean>>({});
 
   const handleAdd = (item: (typeof suggestions)[0]) => {
+    const hasSell = typeof item.sellPrice === "number" && item.sellPrice > 0;
+    const unitBase = hasSell ? item.sellPrice : item.price;
     dispatch(
       addProduct({
         id: item.id,
         name: item.name,
-        price: item.price,
+        basePrice: unitBase, // ← precio base sin extras
+        price: unitBase, // ← precio unitario final mostrado (base + extras; aquí sin extras)
         quantity: 1,
-        blurHashImage: item.imageLeft.blurHash,
-        imageUrl: item.imageLeft.url,
+        blurHashImage: item.imageLeft?.blurHash ?? "",
+        imageUrl: item.imageLeft?.url ?? "",
         // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-        //@ts-ignore
+        // @ts-ignore (si tu Product del orderSlice aún no tiene categoryId, quítalo)
         categoryId: item.categoryId,
-        options: [], // o los que quieras pasar
+        options: [],
         specifications: "",
       })
     );
@@ -48,7 +51,7 @@ export function MissingSomething() {
   if (isLoading) {
     return (
       <div className="mt-4">
-        <p className="font-ArialBold text-pompadour-900 text-xl mb-4">
+        <p className="font-ArialBold text-sapphire-500 text-xl mb-4">
           Missing Something?
         </p>
         <div className="flex space-x-4">
@@ -67,7 +70,7 @@ export function MissingSomething() {
   // Render final
   return (
     <div className="mt-4">
-      <p className="font-ArialBold text-pompadour-900 text-xl mb-4">
+      <p className="font-ArialBold text-sapphire-500 text-xl mb-4">
         Missing Something?
       </p>
       <div className="flex flex-wrap">
@@ -106,9 +109,22 @@ export function MissingSomething() {
                   />
                 </div>
                 <span className="text-sm font-ArialBold">{item.name}</span>
-                <span className="text-sm font-ArialRegular">
-                  ${item.price.toFixed(2)}
-                </span>
+
+                {item.sellPrice != null &&
+                Number(item.sellPrice) < Number(item.price) ? (
+                  <>
+                    <span className="text-sm line-through opacity-60 font-ArialRegular">
+                      ${Number(item.price).toFixed(2)}
+                    </span>
+                    <span className="text-base font-ArialRegular">
+                      ${Number(item.sellPrice).toFixed(2)}
+                    </span>
+                  </>
+                ) : (
+                  <span className="text-base font-ArialRegular">
+                    ${Number(item.price).toFixed(2)}
+                  </span>
+                )}
               </button>
               <button
                 type="button"
