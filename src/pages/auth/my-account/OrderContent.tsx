@@ -55,7 +55,7 @@ export const OrderContent = () => {
               <tr className="border-t" key={o.id}>
                 <td className="py-4 pr-4 text-gray-700">{o.orderNumber}</td>
                 <td className="py-4 pr-4 text-gray-700">
-                  {format(o.createdAt, "MMMM d, yyyy")}
+                  {format(new Date(o.createdAt), "MMMM d, yyyy")}
                 </td>
                 <td className="py-4 pr-4 text-gray-700">{o.status}</td>
                 <td className="py-4 pr-4 text-gray-700">
