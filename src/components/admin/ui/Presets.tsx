@@ -13,6 +13,8 @@ import {
   subMonths,
   subYears,
   subQuarters,
+  startOfDay,
+  addDays,
 } from "date-fns";
 import { DateRange, PresetOption } from "../DateRangeSelector";
 
@@ -21,8 +23,8 @@ const presetOptions: Record<string, PresetOption[]> = {
     {
       label: "Today",
       getValue: () => {
-        const today = new Date();
-        return { startDate: today, endDate: today };
+        const now = new Date();
+        return { startDate: startOfDay(now), endDate: now };
       },
     },
     {
@@ -41,7 +43,7 @@ const presetOptions: Record<string, PresetOption[]> = {
         const today = new Date();
         return {
           startDate: startOfMonth(today),
-          endDate: endOfMonth(today),
+          endDate: today,
         };
       },
     },
@@ -51,7 +53,7 @@ const presetOptions: Record<string, PresetOption[]> = {
         const today = new Date();
         return {
           startDate: startOfQuarter(today),
-          endDate: endOfQuarter(today),
+          endDate: today,
         };
       },
     },
@@ -59,10 +61,7 @@ const presetOptions: Record<string, PresetOption[]> = {
       label: "Year to date",
       getValue: () => {
         const today = new Date();
-        return {
-          startDate: startOfYear(today),
-          endDate: today,
-        };
+        return { startDate: startOfYear(today), endDate: today };
       },
     },
   ],
@@ -70,8 +69,8 @@ const presetOptions: Record<string, PresetOption[]> = {
     {
       label: "Yesterday",
       getValue: () => {
-        const y = subDays(new Date(), 1);
-        return { startDate: y, endDate: y };
+        const y = startOfDay(subDays(new Date(), 1));
+        return { startDate: y, endDate: addDays(y, 1) };
       },
     },
     {

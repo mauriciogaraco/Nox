@@ -1,8 +1,6 @@
-// src/components/DateRangeSelector.tsx
-
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { ChevronDown } from "lucide-react";
-import { format, subYears } from "date-fns";
+import { addDays, format, isSameDay, startOfDay, subYears } from "date-fns";
 import Presets from "./ui/Presets";
 import Calendar from "./ui/Calendar";
 
@@ -28,62 +26,97 @@ interface DateRangeSelectorProps {
   ) => void;
 }
 
+/** Helpers */
+// eslint-disable-next-line react-refresh/only-export-components
+export function computeCompareRange(
+  selectedRange: DateRange,
+  compareType: CompareType
+): DateRange {
+  const { startDate, endDate } = selectedRange;
+
+  if (compareType === "previous_year") {
+    return {
+      startDate: subYears(startDate, 1),
+      endDate: subYears(endDate, 1),
+    };
+  }
+
+  // Caso "Today": un día y empieza a medianoche
+  const sod = startOfDay(startDate);
+  const isDayPreset =
+    isSameDay(startDate, endDate) && startDate.getTime() === sod.getTime();
+
+  if (isDayPreset) {
+    const compareEnd = sod; // hoy 00:00
+    const compareStart = addDays(sod, -1); // ayer 00:00
+    return { startDate: compareStart, endDate: compareEnd };
+  }
+
+  // Caso general: periodo previo con igual duración (horaria)
+  const duration = endDate.getTime() - startDate.getTime(); // [start,end)
+  const compareEnd = new Date(startDate); // termina justo antes de start
+  const compareStart = new Date(compareEnd.getTime() - duration);
+  return { startDate: compareStart, endDate: compareEnd };
+}
+
+// eslint-disable-next-line react-refresh/only-export-components
+export function formatRangeText(range: DateRange, fmt = "MMM d, yyyy") {
+  const a = format(range.startDate, fmt);
+  const b = format(range.endDate, fmt);
+  return a === b ? a : `${a} - ${b}`;
+}
+
 export default function DateRangeSelector({
   onUpdate,
 }: DateRangeSelectorProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<"presets" | "custom">("presets");
   const [selectedRange, setSelectedRange] = useState<DateRange>({
-    startDate: new Date(),
+    startDate: startOfDay(new Date()),
     endDate: new Date(),
   });
-  const [compareType, setCompareType] = useState<CompareType>("previous_year");
-  const [compareRange, setCompareRange] = useState<DateRange>({
-    startDate: subYears(new Date(), 1),
-    endDate: subYears(new Date(), 1),
-  });
+  const [compareType, setCompareType] =
+    useState<CompareType>("previous_period");
+
   const [selectedDates, setSelectedDates] = useState<{
     from: Date | null;
     to: Date | null;
-  }>({ from: null, to: null });
+  }>({
+    from: null,
+    to: null,
+  });
 
+  // 1) derive compareRange (no state)
+  const compareRange = useMemo(
+    () => computeCompareRange(selectedRange, compareType),
+    [selectedRange, compareType]
+  );
+  // console.log("Compare Range:", compareRange);
+  // console.log("selectedRange", selectedRange);
+  // 2) memo texts
+  const { rangeText, compareText } = useMemo(() => {
+    const formatStr = "MMM d, yyyy";
+    const s = format(selectedRange.startDate, formatStr);
+    const e = format(selectedRange.endDate, formatStr);
+    const r = s === e ? s : `${s} - ${e}`;
+
+    const cs = format(compareRange.startDate, formatStr);
+    const ce = format(compareRange.endDate, formatStr);
+    const c = cs === ce ? cs : `${cs} - ${ce}`;
+
+    return { rangeText: r, compareText: c };
+  }, [selectedRange, compareRange]);
+
+  // (Opcional) estabiliza la referencia de onUpdate si el padre no usa useCallback
+  const onUpdateRef = useRef<typeof onUpdate>();
   useEffect(() => {
-    if (compareType === "previous_year") {
-      const newCompare: DateRange = {
-        startDate: subYears(selectedRange.startDate, 1),
-        endDate: subYears(selectedRange.endDate, 1),
-        sales: undefined,
-      };
-      setCompareRange(newCompare);
-      onUpdate?.(
-        getDisplayText().rangeText,
-        getDisplayText().compareText,
-        selectedRange,
-        newCompare
-      );
-    } else {
-      const duration =
-        selectedRange.endDate.getTime() - selectedRange.startDate.getTime();
-      const periodStartDate = new Date(
-        selectedRange.startDate.getTime() - duration - 86400000
-      );
-      const periodEndDate = new Date(
-        selectedRange.startDate.getTime() - 86400000
-      );
-      const newCompare: DateRange = {
-        startDate: periodStartDate,
-        endDate: periodEndDate,
-        sales: undefined,
-      };
-      setCompareRange(newCompare);
-      onUpdate?.(
-        getDisplayText().rangeText,
-        getDisplayText().compareText,
-        selectedRange,
-        newCompare
-      );
-    }
-  }, [selectedRange, compareType]);
+    onUpdateRef.current = onUpdate;
+  }, [onUpdate]);
+
+  // 3) notifica cambios sin setState aquí
+  useEffect(() => {
+    onUpdateRef.current?.(rangeText, compareText, selectedRange, compareRange);
+  }, [rangeText, compareText, selectedRange, compareRange]);
 
   const handleUpdate = () => {
     if (selectedDates.from && selectedDates.to) {
@@ -100,30 +133,11 @@ export default function DateRangeSelector({
     setIsOpen(false);
   };
 
-  const getDisplayText = () => {
-    const formatStr = "MMM d, yyyy";
-    const startFormatted = format(selectedRange.startDate, formatStr);
-    const endFormatted = format(selectedRange.endDate, formatStr);
-    const rangeText =
-      startFormatted === endFormatted
-        ? startFormatted
-        : `${startFormatted} - ${endFormatted}`;
-    const compareStart = format(compareRange.startDate, formatStr);
-    const compareEnd = format(compareRange.endDate, formatStr);
-    const compareText =
-      compareStart === compareEnd
-        ? compareStart
-        : `${compareStart} - ${compareEnd}`;
-    return { rangeText, compareText };
-  };
-
-  const { rangeText, compareText } = getDisplayText();
-
   return (
     <div className="relative w-full max-w-md">
       <button
         className="w-full border border-gray-300 rounded px-3 py-2 text-left bg-white flex flex-col text-sm"
-        onClick={() => setIsOpen(!isOpen)}
+        onClick={() => setIsOpen((v) => !v)}
       >
         <div className="flex justify-between items-center">
           <span className="text-gray-600 font-semibold">{rangeText}</span>
@@ -201,7 +215,7 @@ export default function DateRangeSelector({
                     onClick={() => setCompareType(type)}
                   >
                     {compareType === type && (
-                      <span className="inline-block w-2 h-2 bg-sapphire-800 rounded-full mr-1"></span>
+                      <span className="inline-block w-2 h-2 bg-sapphire-800 rounded-full mr-1" />
                     )}
                     {type === "previous_period"
                       ? "Previous period"

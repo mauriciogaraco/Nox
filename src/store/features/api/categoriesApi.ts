@@ -71,6 +71,18 @@ export const categoriesApi = apiSlice.injectEndpoints({
           }),
           invalidatesTags: (_res, _err, { id }) => [{ type: 'Category' as const, id }],
         }),
+        updateCategorySortOrder: build.mutation<Category, { id: string; newSortOrder: number }>({
+  query: ({ id, newSortOrder }) => ({
+    url: `/categories/${id}/sort-order`,
+    method: 'PATCH',
+    body: { newSortOrder },
+  }),
+  // Invalida el item y el listado para recomponer el orden en UI
+  invalidatesTags: (_res, _err, { id }) => [
+    { type: 'Category' as const, id },
+    { type: 'Category' as const, id: 'LIST' }, // si usas una tag de lista
+  ],
+}),
     // 5. Borrar una categoría
     deleteCategory: build.mutation<{ success: boolean; id: string }, string>({
       query: (id) => ({
@@ -96,5 +108,6 @@ export const {
   useGetCategoriesAvailableQuery,
   useGetCategoriesWhithSalesQuery,
   useUpdateCategoryStatusMutation,
-  useGetCategoriesAvailableOnCarouselQuery
+  useGetCategoriesAvailableOnCarouselQuery,
+  useUpdateCategorySortOrderMutation,
 } = categoriesApi;

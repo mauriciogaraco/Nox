@@ -23,7 +23,16 @@ export interface PerformanceMetric {
   previous: number
   pctChange: number
 }
+
+
+type TrendPoint = { time: string | Date; current: number; compare: number };
+
+type Trends = {
+    sales: TrendPoint[];
+    orders: TrendPoint[];
+}
 export interface PerformanceResponse {
+  trends:  Trends,
   totalSales: PerformanceMetric
   orders: PerformanceMetric
   productsSold: PerformanceMetric

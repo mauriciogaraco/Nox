@@ -31,6 +31,9 @@ interface products {
 
 
 interface initialState {
+  
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  items: any;
 
   products: products[];
  
@@ -98,10 +101,10 @@ const recalcCartTotal = (state: initialState) => {
 };
 
 const initialState : initialState = {
-
-products: [],
-fullPrice: 0,
-lastUpdated: null,
+  products: [],
+  fullPrice: 0,
+  lastUpdated: null,
+  items: undefined
 }
 const cartSlice = createSlice({
   name: 'cart',

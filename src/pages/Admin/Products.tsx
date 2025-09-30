@@ -124,7 +124,6 @@ export const Products = () => {
   return (
     <div className="p-6 text-white">
       <div className="max-w-7xl mx-auto">
-        {/* BREADCRUMB */}
         <div className="flex items-center space-x-2 mb-6 text-sm">
           <button
             onClick={() => setActiveTab("products")}
@@ -160,16 +159,8 @@ export const Products = () => {
                   <PlusIcon className="h-5 w-5 mr-1" />
                   Add Product
                 </button>
-                <ImportPopover
-                  buttonLabel="Import"
-                  // buttonClassName="tu tailwind aquí si quieres cambiar estilos"
-                  type="Product"
-                />
+                <ImportPopover buttonLabel="Import" type="Product" />
                 <ExportCsvButton entity="Product" />
-
-                {/*  <button className="border border-gray-600 hover:bg-gray-800 text-white px-4 py-2 rounded-md">
-                  Export
-                </button> */}
               </div>
             </div>
 

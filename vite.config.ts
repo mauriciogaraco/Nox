@@ -12,6 +12,7 @@ export default defineConfig({
     // Evita reempaquetar @react-page/editor y sus deps internas
     exclude: ['@react-page/editor', 'react-dnd', 'dnd-core'],
   },
+  
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./src"),
@@ -19,4 +20,5 @@ export default defineConfig({
       'react-dom': path.resolve(__dirname, 'node_modules/react-dom'),
     },
   },
+  
 })

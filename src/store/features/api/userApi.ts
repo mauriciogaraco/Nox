@@ -32,8 +32,10 @@ export interface CustomerDetail {
 }
 
 export interface UsersStats {
-  totalUsers: number;
-  averageOrdersPerUser: number;
+      totalCustomers: number,
+    totalOrders: number,
+    totalRevenue: number,
+  averageOrdersPerCustomer: number;
   averageLifetimeSpend: number;
   averageOrderValue: number;
 }

@@ -92,7 +92,7 @@ export const Home: React.FC = () => {
           // 8) Si no hay error, intentamos renderizar dinámicamente desde el backend
           <>
             <div className=" pb-10 relative w-full overflow-hidden">
-              {/*renderSection(sections, "HomeSection3") ||*/ <HomeSection3 />}
+              {renderSection(sections, "HomeSection3") || <HomeSection3 />}
               {renderSection(sections, "FotosSection4") || <FotosSection4 />}
             </div>
           </>

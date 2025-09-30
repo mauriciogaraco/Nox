@@ -122,7 +122,7 @@ export default function AddCategoryForm({
         className:
           "bg-white text-gray-800 border border-gray-200 shadow-lg rounded-lg p-4",
         title: "❌ Error",
-        description: err.message || "error to save product",
+        description: err.message || "error to save category",
       });
     }
   };

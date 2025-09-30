@@ -264,14 +264,14 @@ export const Customers = () => {
               ? "…"
               : errorStats
               ? "Error"
-              : `${stats.totalUsers} customers`}
+              : `${stats.totalCustomers} customers`}
           </div>
           <div>
             {loadingStats
               ? "…"
               : errorStats
               ? "Error"
-              : `${stats?.averageOrdersPerUser?.toFixed(2)} Average orders`}
+              : `${stats?.averageOrdersPerCustomer?.toFixed(2)} Average orders`}
           </div>
           <div>
             {loadingStats

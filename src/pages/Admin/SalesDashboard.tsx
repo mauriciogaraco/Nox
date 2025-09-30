@@ -1,13 +1,14 @@
-/* eslint-disable @typescript-eslint/ban-ts-comment */
 import DateRangeSelector, {
   DateRange,
 } from "@/components/admin/DateRangeSelector";
 import SalesCompareCharts from "@/components/admin/SalesCompareCharts";
 import StatCard from "@/components/admin/Statcard";
-import React, { useState, useMemo } from "react";
+import { useState, useMemo } from "react";
 import { useGetPerformanceQuery } from "@/store/features/api/analitycsApi";
 import SkeletonCard from "@/components/skeletons/SkeletonCard";
 import TopSellingSkeleton from "@/components/skeletons/TopSellingSkeleton";
+import { addDays, format, startOfDay } from "date-fns";
+import { zonedTimeToUtc } from "date-fns-tz";
 
 const generateTrendData = () => {
   return Array.from({ length: 7 }, () => ({
@@ -15,6 +16,20 @@ const generateTrendData = () => {
   }));
 };
 
+const TZ = "America/New_York";
+
+// Interpreta `d` como hora de pared en TZ y devuelve ISO UTC
+const toIsoInTZ = (d: Date) =>
+  zonedTimeToUtc(format(d, "yyyy-MM-dd'T'HH:mm:ss"), TZ).toISOString();
+
+// Si es un "día completo" (start a medianoche y mismo día), usa end = start+1 día
+const normalizeEndIfFullDay = (range: DateRange) => {
+  const sod = startOfDay(range.startDate);
+  const isFullDay =
+    range.startDate.getTime() === sod.getTime() &&
+    startOfDay(range.endDate).getTime() === sod.getTime();
+  return isFullDay ? addDays(sod, 1) : range.endDate;
+};
 const SalesDashboard = () => {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const [dateRangeLabel, setDateRangeLabel] = useState("Month to date");
@@ -23,15 +38,19 @@ const SalesDashboard = () => {
   const [compareRange, setCompareRange] = useState<DateRange | null>(null);
 
   // 1️⃣ Memoiza los argumentos para que no cambien de referencia en cada render
-  const queryArgs = useMemo(
-    () => ({
-      start: selectedRange?.startDate.toISOString() ?? "",
-      end: selectedRange?.endDate.toISOString() ?? "",
-      compareStart: compareRange?.startDate.toISOString() ?? "",
-      compareEnd: compareRange?.endDate.toISOString() ?? "",
-    }),
-    [selectedRange, compareRange]
-  );
+  const queryArgs = useMemo(() => {
+    if (!selectedRange || !compareRange) return null;
+
+    const end = normalizeEndIfFullDay(selectedRange);
+    const cEnd = normalizeEndIfFullDay(compareRange);
+
+    return {
+      start: toIsoInTZ(selectedRange.startDate),
+      end: toIsoInTZ(end),
+      compareStart: toIsoInTZ(compareRange.startDate),
+      compareEnd: toIsoInTZ(cEnd),
+    };
+  }, [selectedRange, compareRange]);
 
   // 2️⃣ Desactiva refetch en cada mount//arg change
   const {
@@ -43,6 +62,8 @@ const SalesDashboard = () => {
     refetchOnMountOrArgChange: false,
   });
 
+  console.log("SelectedRange", selectedRange);
+  console.log("compareRange", compareRange);
   const stats = useMemo(() => {
     if (!perfData) return null;
     return {
@@ -127,12 +148,10 @@ const SalesDashboard = () => {
           </>
         )}
       </div>
-      {/* @ts-ignore */}
+
       {selectedRange && compareRange && perfData?.trends && (
         <SalesCompareCharts
-          //@ts-ignore
           salesTrend={perfData.trends.sales}
-          //@ts-ignore
           ordersTrend={perfData.trends.orders}
         />
       )}

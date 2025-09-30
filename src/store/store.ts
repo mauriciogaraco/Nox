@@ -1,24 +1,31 @@
+// src/store/store.ts
 import { configureStore, combineReducers } from '@reduxjs/toolkit';
 import { apiSlice } from './features/api/apiSlice';
 
 import addressReducer from './features/slices/addressSlice';
 import ordersReducer from './features/slices/orderSlice';
 import authReducer from './features/slices/authSlice';
-import whishlistReducer from './features/slices/whishlistSlice'
-// redux-persist
+import whishlistReducer from './features/slices/whishlistSlice';
+
+// ===== PERSIST (solo para la app real) =====
 import {
   persistStore,
   persistReducer,
-  FLUSH,
-  REHYDRATE,
-  PAUSE,
-  PERSIST,
-  PURGE,
-  REGISTER,
+  FLUSH, REHYDRATE, PAUSE, PERSIST, PURGE, REGISTER,
 } from 'redux-persist';
-import storage from 'redux-persist/lib/storage'; // localStorage para web
+import storage from 'redux-persist/lib/storage';
 
-// 1) Config del persist a nivel root (solo queremos persistir auth y orders)
+// --- Reducer base, sin persist ---
+export const makeRootReducer = () =>
+  combineReducers({
+    address: addressReducer,
+    auth: authReducer,
+    whishlist: whishlistReducer,
+    orders: ordersReducer,
+    [apiSlice.reducerPath]: apiSlice.reducer,
+  });
+
+// ===== Store de producción (con persist) =====
 const rootPersistConfig = {
   key: 'root',
   version: 1,
@@ -26,36 +33,36 @@ const rootPersistConfig = {
   whitelist: ['auth', 'orders', 'whishlist'],
 };
 
-// 2) Reducer combinado “puro” (sin persist todavía)
-const rootReducer = combineReducers({
-  address: addressReducer,
-  auth: authReducer,
-  whishlist: whishlistReducer,
-  orders: ordersReducer,
-  [apiSlice.reducerPath]: apiSlice.reducer,
-});
-
-// 3) Envolvemos el rootReducer con persistReducer
-const persistedReducer = persistReducer(rootPersistConfig, rootReducer);
+const persistedReducer = persistReducer(rootPersistConfig, makeRootReducer());
 
 export const store = configureStore({
   reducer: persistedReducer,
   middleware: (getDefaultMiddleware) =>
-    // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-    //@ts-expect-error
+    // @ts-expect-error (redux-persist serializable warnings)
     getDefaultMiddleware({
       serializableCheck: {
-        // Evitamos que redux-persist lance advertencias
         ignoredActions: [FLUSH, REHYDRATE, PAUSE, PERSIST, PURGE, REGISTER],
       },
     }).concat(apiSlice.middleware),
 });
 
-// 5) Ahora que el store ya está creado, podemos inferir RootState con store.getState:
+export const persistor = persistStore(store);
+
+// Tipos de la app (store persistido)
+export type AppDispatch = typeof store.dispatch;
 export type RootState = ReturnType<typeof store.getState>;
 
-// 6) Types para dispatch
-export type AppDispatch = typeof store.dispatch;
+// ===== Store de TEST (sin persist) =====
+export const setupStore = (preloadedState?: Partial<ReturnType<typeof makeRootReducer>>) => {
+  const reducer = makeRootReducer();
+  return configureStore({
+    reducer,
+    preloadedState: preloadedState ,
+    middleware: (getDefaultMiddleware) =>
+      getDefaultMiddleware({ serializableCheck: false }).concat(apiSlice.middleware),
+  });
+};
 
-// 7) Creamos el persistor
-export const persistor = persistStore(store);
+// Tipos útiles para tests
+export type TestStore = ReturnType<typeof setupStore>;
+export type TestRootState = ReturnType<typeof makeRootReducer>;
