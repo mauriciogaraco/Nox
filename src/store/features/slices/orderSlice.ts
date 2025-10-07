@@ -30,6 +30,7 @@ export interface Totals {
   tax: number;
   tip: number;
   total: number;
+    taxLabel?: string; 
 }
 
 export interface OrderState {
@@ -41,7 +42,7 @@ const DEFAULT_CFG: StoreConfig = {
   taxEnabled: false,
   taxPercent: 0,
   taxFixed: 0,
-  taxLabel: 'Tax',
+  taxLabel: 'Cards fee',
 };
 // ✅ calculadora sin storeConfig en state
 const calculateTotals = (
@@ -59,12 +60,19 @@ const calculateTotals = (
  const tip = (subTotal + tax) * Number(tipPercent || 0);
   const total = subTotal + tax + tip;
 
-  return {
+  const totals: Totals = {
     subTotal: Number(subTotal.toFixed(2)),
     tax: Number(tax.toFixed(2)),
     tip: Number(tip.toFixed(2)),
     total: Number(total.toFixed(2)),
   };
+
+  // 👇 Solo incluir taxLabel cuando realmente hay impuesto
+  if (totals.tax > 0) {
+    totals.taxLabel = cfg.taxLabel ?? 'Tax';
+  }
+
+  return totals;
 };
 // ADD: normaliza opciones para que el key sea estable (independiente de orden)
 const normalizeOptionsForKey = (options?: ProductOption[]) => {

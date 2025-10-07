@@ -1,13 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { makeSelectTotals } from '../totalSelector';
+import { StoreConfig } from '../../api/storeConfigApi';
 
 
-// Define un StoreConfig mínimo compatible con tu API
-type StoreConfig = {
-  taxEnabled: boolean;
-  taxPercent: number; // p.ej. 8 => 8%
-  taxFixed: number;   // p.ej. 1.5 => $1.5
-};
 
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -33,7 +28,7 @@ describe('makeSelectTotals', () => {
       tipPercent: 0.1, // 10%
     });
 
-    const cfg: StoreConfig = { taxEnabled: true, taxPercent: 8, taxFixed: 1.5 };
+    const cfg: StoreConfig = { taxEnabled: true, taxPercent: 8, taxFixed: 1.5 , taxLabel: 'Tax' };
     const selectTotals = makeSelectTotals(cfg);
 
     const res = selectTotals(state);
@@ -50,7 +45,7 @@ describe('makeSelectTotals', () => {
       tipPercent: 0.15,
     });
 
-    const cfg: StoreConfig = { taxEnabled: false, taxPercent: 10, taxFixed: 99 };
+    const cfg: StoreConfig = { taxEnabled: false, taxPercent: 10, taxFixed: 99 , taxLabel: 'IVA' };
     const selectTotals = makeSelectTotals(cfg);
 
     const res = selectTotals(state);
@@ -66,7 +61,7 @@ describe('makeSelectTotals', () => {
       products: [{ id: 'p1', price: 5, quantity: 2 }],
       tipPercent: 0,
     });
-    const cfg: StoreConfig = { taxEnabled: true, taxPercent: 0, taxFixed: 0 };
+    const cfg: StoreConfig = { taxEnabled: true, taxPercent: 0, taxFixed: 0 , taxLabel: 'Tax' };
     const selectTotals = makeSelectTotals(cfg);
 
     const r1 = selectTotals(state);

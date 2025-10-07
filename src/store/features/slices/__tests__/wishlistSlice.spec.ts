@@ -12,7 +12,7 @@ const makeProduct = (overrides: Partial<Product> = {}): Product => ({
   id: 'p1',
   name: 'Cookie clásica',
   price: 10,
-  sellPrice: 10,
+  salePrice: 10,
   specifications: null,
   description: 'Rica cookie',
   categorie: 'Cookies',

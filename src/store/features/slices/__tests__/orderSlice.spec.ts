@@ -11,13 +11,8 @@ import orderReducer, {
   type Product,
   type ProductOption,
 } from '@/store/features/slices/orderSlice';
+import { StoreConfig } from '../../api/storeConfigApi';
 
-// StoreConfig mínimo para los tests (ajústalo si tu type real cambia)
-type StoreConfig = {
-  taxEnabled: boolean;
-  taxPercent: number; // 8 => 8%
-  taxFixed: number;   // 1.5 => $1.5
-};
 
 // Estado inicial mínimo compatible con el slice
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -201,11 +196,11 @@ describe('orderSlice', () => {
     addProduct(makeProdPayload({ id: 'p2', price: 5, basePrice: 5, quantity: 1 }))
   );
 
-  const cfgOn: StoreConfig = { taxEnabled: true, taxPercent: 8, taxFixed: 1.5 };
+  const cfgOn: StoreConfig = { taxEnabled: true, taxPercent: 8, taxFixed: 1.5, taxLabel: 'IVA' };
   const s3 = orderReducer(s2, recalculateTotals(cfgOn));
-  expect(s3.totals).toEqual({ subTotal: 25, tax: 3.5, tip: 5.7, total: 34.2 });
+  expect(s3.totals).toEqual({ subTotal: 25, tax: 3.5, tip: 5.7, total: 34.2,taxLabel: 'IVA' });
 
-  const cfgOff: StoreConfig = { taxEnabled: false, taxPercent: 99, taxFixed: 123 };
+  const cfgOff: StoreConfig = { taxEnabled: false, taxPercent: 99, taxFixed: 123, taxLabel: 'IVA' };
   const s4 = orderReducer(s3, recalculateTotals(cfgOff));
   expect(s4.totals).toEqual({ subTotal: 25, tax: 0, tip: 5, total: 30 });
 });
