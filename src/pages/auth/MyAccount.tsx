@@ -35,7 +35,7 @@ export const MyAccount = () => {
   return (
     <div className="container mx-auto px-6 py-8">
       <div className="flex flex-col md:flex-row gap-8">
-        <AccountSidebar onLogout={handleLogoOut} />
+        <AccountSidebar onLogout={handleLogoOut} isLoading={isLoading} />
         <div className="flex-1">
           <Outlet />
         </div>

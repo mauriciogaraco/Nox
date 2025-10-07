@@ -1,10 +1,12 @@
 /* eslint-disable @typescript-eslint/ban-ts-comment */
+import { useLogoutMutation } from "@/store/features/api/userApi";
 import { RootState } from "@/store/store";
 import React from "react";
 import { FiBox, FiUser, FiLogOut, FiHeart } from "react-icons/fi";
-import { useSelector } from "react-redux";
+import { useDispatch, useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom";
-
+import { logout as logoutAction } from "@/store/features/slices/authSlice";
+import { toast } from "@/hooks/use-toast";
 const items = [
   {
     label: "Orders",
@@ -44,13 +46,31 @@ const items = [
 ];
 
 export const DashboardAccount: React.FC = () => {
+  const [logout, { isLoading }] = useLogoutMutation();
+  const dispatch = useDispatch();
   const userState = useSelector((state: RootState) => state.auth.user) || "";
   const navigate = useNavigate();
 
-  const handleClick = (path: string) => {
+  const handleClick = async (path: string) => {
     if (path === "/logout") {
       // Aquí va tu lógica de logout
-      console.log("Logging out...");
+
+      try {
+        await logout().unwrap();
+        dispatch(logoutAction());
+        toast({
+          title: "Success Log out ",
+          className: "border-l-4 border-green-500",
+          description: "The sesion has been closed",
+        });
+        navigate("/");
+      } catch (err) {
+        toast({
+          title: "Error",
+          className: "border-l-4 border-red-500",
+          description: err.data?.message || err.error || "Log out Failed",
+        });
+      }
     } else {
       navigate(path);
     }
@@ -78,7 +98,7 @@ export const DashboardAccount: React.FC = () => {
           >
             {icon}
             <span className="block mt-1 text-sm font-semibold text-gray-800 uppercase">
-              {label}
+              {path === "/logout" && isLoading ? "Loading ..." : label}
             </span>
           </button>
         ))}
