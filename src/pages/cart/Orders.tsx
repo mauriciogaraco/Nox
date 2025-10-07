@@ -194,14 +194,60 @@ export const Orders: React.FC = () => {
           <h3 className="text-xl font-semibold mb-4 text-gray-900">
             Billing Address
           </h3>
-          <div className="bg-gray-50 p-6 rounded-lg shadow-inner border-l-4 border-sapphire-800">
-            <p className="font-semibold text-gray-800">{order.customerName} </p>
-            <p className="text-gray-600">
-              {order.billingState}, {order.billingCity}, {order.customerAddress}
-            </p>
-            <p className="text-gray-600">{order.customerPhone}</p>
-            <p className="text-gray-900 underline">{order.customerEmail}</p>
-          </div>
+
+          {/* Derivados seguros */}
+          {(() => {
+            const addressLine1 = order?.customerAddress || "";
+            const addressLine2 = [order?.apartment, order?.company]
+              .filter(Boolean)
+              .join(" · ");
+            const cityState = [order?.billingCity, order?.billingState]
+              .filter(Boolean)
+              .join(", ");
+            const cityStateZip =
+              cityState + (order?.zipcode ? ` ${order.zipcode}` : "");
+
+            return (
+              <div className="bg-gray-50 p-6 rounded-lg shadow-inner border-l-4 border-sapphire-800">
+                {/* Nombre */}
+                {order?.customerName && (
+                  <p className="font-semibold text-gray-800">
+                    {order.customerName}{" "}
+                    {order?.customerLastname
+                      ? ` ${order.customerLastname}`
+                      : ""}
+                  </p>
+                )}
+
+                {/* Dirección línea 1 */}
+                {addressLine1 && (
+                  <p className="text-gray-600">{addressLine1}</p>
+                )}
+
+                {/* Apt / Empresa (solo si hay algo) */}
+                {addressLine2 && (
+                  <p className="text-gray-600">{addressLine2}</p>
+                )}
+
+                {/* Ciudad, Estado, ZIP */}
+                {cityStateZip.trim() && (
+                  <p className="text-gray-600">{cityStateZip}</p>
+                )}
+
+                {/* Teléfono */}
+                {order?.customerPhone && (
+                  <p className="text-gray-600">{order.customerPhone}</p>
+                )}
+
+                {/* Email */}
+                {order?.customerEmail && (
+                  <p className="text-gray-900 underline break-all">
+                    {order.customerEmail}
+                  </p>
+                )}
+              </div>
+            );
+          })()}
         </motion.div>
       </motion.div>
     </div>

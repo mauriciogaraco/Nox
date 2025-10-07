@@ -12,6 +12,20 @@ export interface Option {
     amount: number;
   }
 
+export type CheckoutFormValues = {
+  phone: string;
+  name: string;
+  lastName: string;
+  apartment?: string;
+  company?: string
+  customerEmail: string;
+  note: string;
+  email: string;
+  billingCity: string;
+  zipCode:string;
+  billingState: string;
+  street: string;
+};
 
   
   // src/types/system.ts
@@ -87,6 +101,7 @@ isAvailable:boolean,
 }
 
 export interface Product {
+  
   packOptionSurcharge?: number;
   isCustomizable?: boolean;
   packMaxItems?: number;
@@ -94,10 +109,13 @@ export interface Product {
   id: string;
   name: string;
   price: number;
-  sellPrice?: number;
+  salePrice?: number;
   specifications?: string;
   description?: string;
+  
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   imageLeft?: any;   // JSON: { url: string; blurHash?: string; }
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   imageRight?: any;  // JSON: { url: string; blurHash?: string; }
   type: ProductType;
   status: ProductStatus;
@@ -132,12 +150,14 @@ export interface OrderItem {
   productId: string;
   quantity: number;
   price: number;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   chosenOptions?: any; // JSON: detalles de opciones elegidas
   order?: Order;
   product?: Product;
 }
 
 export interface Order {
+  zipcode: string;
   id: string;
   orderNumber: string;
   status: OrderStatus;
@@ -149,6 +169,9 @@ export interface Order {
   userId?: string;
   user?: User;
   customerName: string;
+    customerLastname: string;
+    apartment?: string;
+    company?: string;
   customerEmail: string;
   customerPhone: string;
   customerAddress: string;
@@ -172,6 +195,7 @@ export interface User {
   id: string;
   email: string;
   name?: string;
+  lastName?: string;
   password: string;
   role: Roles;
   orders?: Order[];

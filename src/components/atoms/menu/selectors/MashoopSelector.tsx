@@ -110,7 +110,7 @@ const MashoopSelector: React.FC<MashoopSelectorProps> = ({
           >
             <div className="w-56 h-56 overflow-hidden">
               <img
-                src={opt.imageUrl.length ? opt.imageUrl : ImageEmpty}
+                src={opt.imageUrl?.length ? opt.imageUrl : ImageEmpty}
                 alt={opt.name}
                 className="object-cover w-full h-full"
               />

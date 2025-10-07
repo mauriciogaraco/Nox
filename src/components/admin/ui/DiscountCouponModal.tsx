@@ -1,7 +1,7 @@
 // DiscountCouponModal.tsx
 import React from "react";
 import { Check, Edit, Maximize, Send, X } from "lucide-react";
-import DiscountVoucher from "../DiscountVoucher";
+
 import VoucherCard from "./VoucherCard";
 
 interface DiscountCouponModalProps {

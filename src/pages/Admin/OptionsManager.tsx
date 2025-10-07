@@ -9,7 +9,7 @@ export default function OptionsManager() {
   const [groups, setGroups] = useState<OptionGroup[]>([]);
 
   const [selectedGroup, setSelectedGroup] = useState<OptionGroup | null>(null);
-
+  const [selectedGroupId, setSelectedGroupId] = useState<string | null>(null);
   return (
     <div className=" flex  md:flex-row  gap-2">
       {/* — Panel de Grupos — */}
@@ -17,7 +17,7 @@ export default function OptionsManager() {
         //@ts-ignore
         groups={groups} // le pasas la lista
         selectedId={selectedGroup?.id} // para marcar el activo
-        onSelect={(grp) => setSelectedGroup(grp)} // al clickar un grupo
+        onSelect={(grp) => setSelectedGroupId(grp.id)}
         onAdd={(name, required, min, max) => {
           // tu lógica de creación (puede ser llamada a la API)
           const newGroup: OptionGroup = {
@@ -51,11 +51,8 @@ export default function OptionsManager() {
       />
 
       {/* — Panel de Valores — */}
-      {selectedGroup ? (
-        <OptionValuesPanel
-          groupId={selectedGroup.id}
-          showImages={selectedGroup.showImages}
-        />
+      {selectedGroupId ? (
+        <OptionValuesPanel groupId={selectedGroupId} />
       ) : (
         <div className="flex-1 p-4 text-gray-400 italic">
           Select a group to manage its values…

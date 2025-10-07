@@ -20,6 +20,8 @@ import { DataError } from "@/components/atoms/DataError";
 import { InputNumber } from "@/components/ui/InputNumber";
 import { useGetCategoriesAvailableQuery } from "@/store/features/api/categoriesApi";
 import { Dropdown } from "@/components/atoms/DropDown";
+import { apiSlice } from "@/store/features/api/apiSlice";
+import { useDispatch } from "react-redux";
 
 export interface OptionGroup {
   showImages?: boolean;
@@ -68,6 +70,7 @@ export default function OptionGroupsPanel({ onSelect, selectedId }: Props) {
   const [newShowImages, setNewShowImages] = useState(true); // ➕ para crear
   const [editingShowImages, setEditingShowImages] = useState(true); // ➕ para editar
 
+  const dispatch = useDispatch();
   // Cuando abrimos edición, precargamos el form
   useEffect(() => {
     if (!editingId) return;
@@ -128,6 +131,13 @@ export default function OptionGroupsPanel({ onSelect, selectedId }: Props) {
         showImages: editingShowImages, // ➕ nuevo campo
         maxSelectable: editingMax,
       }).unwrap();
+      dispatch(
+        apiSlice.util.invalidateTags([
+          { type: "OptionGroup", id: editingId },
+          { type: "OptionValue", id: `LIST-${editingId}` },
+          { type: "OptionValue", id: "LIST" },
+        ])
+      );
       setEditingId(null);
       toast({
         className: "border-l-4 border-green-500",

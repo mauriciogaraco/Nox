@@ -23,8 +23,8 @@ export function MissingSomething() {
   const [loaded, setLoaded] = useState<Record<string, boolean>>({});
 
   const handleAdd = (item: (typeof suggestions)[0]) => {
-    const hasSell = typeof item.sellPrice === "number" && item.sellPrice > 0;
-    const unitBase = hasSell ? item.sellPrice : item.price;
+    const hasSell = typeof item.salePrice === "number" && item.salePrice > 0;
+    const unitBase = hasSell ? item.salePrice : item.price;
     dispatch(
       addProduct({
         id: item.id,
@@ -110,14 +110,14 @@ export function MissingSomething() {
                 </div>
                 <span className="text-sm font-ArialBold">{item.name}</span>
 
-                {item.sellPrice != null &&
-                Number(item.sellPrice) < Number(item.price) ? (
+                {item.salePrice != null &&
+                Number(item.salePrice) < Number(item.price) ? (
                   <>
                     <span className="text-sm line-through opacity-60 font-ArialRegular">
                       ${Number(item.price).toFixed(2)}
                     </span>
                     <span className="text-base font-ArialRegular">
-                      ${Number(item.sellPrice).toFixed(2)}
+                      ${Number(item.salePrice).toFixed(2)}
                     </span>
                   </>
                 ) : (

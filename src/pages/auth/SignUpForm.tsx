@@ -82,7 +82,7 @@ const SignUpForm = () => {
         })
       );
       form.reset();
-      navigate("/account");
+      navigate("/account/dashboard");
     } catch (err) {
       console.log(err);
       toast({

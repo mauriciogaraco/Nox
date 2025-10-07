@@ -113,48 +113,6 @@ const EnterAnimation = () => {
           </motion.div>
         </div>
       </section>
-      {/* Texto y botón 
-      <motion.div
-        className="absolute left-4 md:left-8  max-w-[220px] md:max-w-[600px] lg:max-w-[960px] text-left opacity-0 leading-tight z-10"
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ duration: 2.5, ease: "easeOut" }}
-      >
-        <h1 className="text-white text-3xl md:text-5xl lg:text-9xl font-bold">
-          Most popular at the bakery
-        </h1>
-        <button className="bg-sapphire-800 text-white py-1 px-6 md:py-2 md:px-12 mt-6 md:mt-10 rounded-full shadow-md hover:bg-sapphire-900 transition">
-          <h4 className="uppercase font-ArialBold px-1 md:px-2 text-xs md:text-base">
-            Order Now
-          </h4>
-        </button>
-      </motion.div>
-
-     
-      <motion.div
-        className="absolute bottom-0 w-[43%] md:w-[50%] flex justify-center p-2 md:p-4 z-20"
-        style={{ left: "30%", transform: "translateX(-50%)" }}
-        initial={{ y: 150, scale: 1.2, rotate: -10, opacity: 0 }}
-        animate={{
-          y: [150, 0, 0],
-          x: [0, 0, "40%"],
-          rotate: [-10, -5, 60],
-          scale: [1.2, 1, 1],
-          opacity: [1, 1, 1],
-        }}
-        transition={{
-          duration: 1.5,
-          times: [0, 0.5, 1],
-          ease: "easeOut",
-        }}
-      >
-        <img
-          src={ImageCoockie}
-          alt="Cookies Images"
-          loading="lazy"
-          className="w-full h-auto object-cover md:max-w-md"
-        />
-      </motion.div>*/}
     </>
   );
 };

@@ -98,7 +98,7 @@ export const InputNumber = ({
           variant="ghost"
           size="icon"
           className="h-7 w-7 text-muted-foreground text-sapphire-300"
-          disabled={disabled}
+          disabled={disabled || parseFloat(inputValue) === 0}
           onClick={handleMinus}
         >
           <FaMinus size={14} />

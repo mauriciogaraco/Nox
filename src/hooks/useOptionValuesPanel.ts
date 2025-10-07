@@ -8,6 +8,7 @@ import {
   useBulkUpdateOptionValuesStatusMutation,
   useBulkCloneOptionValueMutation,
   useGetOptionGroupsQuery,
+  useBulkDeleteOptionValuesByNameMutation,
 } from "@/store/features/api/optionGroupApi";
 import { toast } from "@/hooks/use-toast";
 import type { OptionValue } from "@/types/system";
@@ -18,14 +19,26 @@ export function useOptionValuesPanel(groupId: string) {
     isLoading,
     refetch,
     error,
-  } = useGetOptionValuesQuery(groupId);
+  } = useGetOptionValuesQuery(groupId, {
+    // fuerza refetch si cambia el arg o el componente se vuelve a montar
+    refetchOnMountOrArgChange: true,
+  });
+
+  const [bulkNameToDelete, setBulkNameToDelete] = useState<string | null>(null);
+
 
   const [createValue, { isLoading: isCreating }] = useCreateOptionValueMutation();
   const [updateValue, { isLoading: isUpdating }] = useUpdateOptionValueMutation();
   const [deleteValue, { isLoading: isDeleting }] = useDeleteOptionValueMutation();
+const [bulkDeleteByName, { isLoading: isBulkDeleting }] =
+  useBulkDeleteOptionValuesByNameMutation();
+
   const [bulkUpdateStatus, { isLoading: isBulking }] =
     useBulkUpdateOptionValuesStatusMutation();
 
+    // --- 1A) Borrar global SOLO para un nombre (por ejemplo el del item del menú)
+const confirmDeleteGlobalForOne = (name: string) => setBulkNameToDelete(name);
+const cancelDeleteGlobalForOne = () => setBulkNameToDelete(null);
   // selección
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const allChecked = values.length > 0 && selectedIds.length === values.length;
@@ -160,6 +173,7 @@ const confirmAddToGroups = async (args: {
         },
       }).unwrap();
       resetForm();
+      await refetch(); // 👈 refresca la lista al instante
       toast({ className: "border-l-4 border-green-500", title: "✅  Success", description: "Value created" });
     } catch (err) {
       toast({ className: "border-l-4 border-red-500", title: "❌  Error", description: err?.data?.message || "Error creating value" });
@@ -188,27 +202,24 @@ const confirmAddToGroups = async (args: {
   };
 
   const confirmDelete = (id: string) =>{
-     console.log('[Panel] confirmDelete', id);
+  
      setValueToDelete(id);
   } 
 
   const onConfirmDelete = async () => {
-     console.log('[Panel] onConfirmDelete START for', valueToDelete);
+
     if (!valueToDelete) return;
     try {
        
-      const res = await deleteValue({ groupId, valueId: valueToDelete }).unwrap();
-      console.log('[Panel] deleteValue OK', res);
+      await deleteValue({ groupId, valueId: valueToDelete }).unwrap();
+     await refetch(); // 👈 refresca la lista al instante
       toast({ className: "border-l-4 border-green-500", title: "✅ Success", description: "Value deleted" });
     } catch (err) {
-       console.log('[Panel] deleteValue ERR', err);
+   
       toast({ className: "border-l-4 border-red-500", title: "❌ Error", description: err?.data?.message || "Error deleting" });
     } finally {
-       console.log('[Panel] onConfirmDelete FINALLY -> setValueToDelete(null)');
       setValueToDelete(null);
-
-       // Diagnóstico: ¿qué cubre la pantalla ahora?
-  
+ 
     }
   };
 
@@ -253,6 +264,29 @@ const confirmAddToGroups = async (args: {
       toast({ className: "border-l-4 border-red-500", title: "❌ Error", description: err?.data?.message || "Bulk update failed" });
     }
   };
+  const onConfirmDeleteGlobalForOne = async () => {
+  if (!bulkNameToDelete) return;
+  try {
+    const res = await bulkDeleteByName({ name: bulkNameToDelete }).unwrap();
+    const count = res?.deleted?.optionValueCount ?? 0;
+    await refetch(); // 👈 refresca la lista al instante
+    toast({
+      className: 'border-l-4 border-green-500',
+      title: '🗑 Deleted globally',
+      description: `Removed ${count} value(s) named "${bulkNameToDelete}" across all groups.`,
+    });
+
+  } catch (err) {
+    toast({
+      className: 'border-l-4 border-red-500',
+      title: '❌ Error',
+      description: err?.data?.message || 'Error deleting globally',
+    });
+  } finally {
+    setBulkNameToDelete(null);
+  }
+};
+
 
   return {
     // data
@@ -267,11 +301,18 @@ const confirmAddToGroups = async (args: {
     updateLocalAvailability, updateGlobalAvailability, handleBulkAvailability, isBulking, isUpdating, isCreating,
     // refresh
     refetch, addModalOpen,
-  openAddToGroups,
+openAddToGroups,
   closeAddToGroups,
   confirmAddToGroups,
   isCloning,
   groupsForModal,
   sourceValueId,
+  isBulkDeleting,
+  // uno
+  bulkNameToDelete,
+  confirmDeleteGlobalForOne,
+  cancelDeleteGlobalForOne,
+  onConfirmDeleteGlobalForOne,
+
   };
 }

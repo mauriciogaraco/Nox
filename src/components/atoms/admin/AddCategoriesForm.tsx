@@ -53,8 +53,13 @@ export default function AddCategoryForm({
     useCreateCategoryMutation();
   const [updateCategory, { isLoading: isUpdating }] =
     useUpdateCategoryMutation();
-
-  const { data, isLoading: isLoadingImages } = useGetImagesQuery();
+  const limit = 12;
+  const [page, setpage] = useState(1);
+  const {
+    data,
+    refetch,
+    isLoading: isLoadingImages,
+  } = useGetImagesQuery({ limit, page });
   const images = data?.images ?? [];
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const [selectedServerImage, setSelectedServerImage] = useState<string>("");
@@ -330,6 +335,10 @@ export default function AddCategoryForm({
                 setIsImageSelectorOpen(false);
                 setSelectedServerImage("");
               }}
+              page={page}
+              onRefresh={refetch}
+              onPageChange={setpage}
+              totalPages={data?.paging?.totalPages || 1}
               images={images}
               loading={isLoadingImages}
               onSelect={(url) => {

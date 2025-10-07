@@ -21,7 +21,7 @@ interface ProductCardProps {
 
   description: string;
   price: number;
-  sellPrice?: number;
+  salePrice?: number;
   onAdd: () => void;
   product: Product;
   hasRequiredOptions: boolean;
@@ -33,7 +33,7 @@ const ProductCard: React.FC<ProductCardProps> = ({
   name,
   description,
   price,
-  sellPrice,
+  salePrice,
   product,
   hasRequiredOptions,
   onAdd,
@@ -63,9 +63,9 @@ const ProductCard: React.FC<ProductCardProps> = ({
       return;
     } else {
       // Agrégalo directo al carrito con cantidad=1
-      // Elegir precio base (usa sellPrice si viene y es > 0)
-      const hasSell = typeof p.sellPrice === "number" && p.sellPrice > 0;
-      const unitBase = hasSell ? (p.sellPrice as number) : p.price;
+      // Elegir precio base (usa salePrice si viene y es > 0)
+      const hasSell = typeof p.salePrice === "number" && p.salePrice > 0;
+      const unitBase = hasSell ? (p.salePrice as number) : p.price;
 
       const productToAdd = {
         id: p.id,
@@ -178,13 +178,13 @@ const ProductCard: React.FC<ProductCardProps> = ({
           <p className="text-sm font-ArialRegular text-[#92b1dd]">
             {description}
           </p>
-          {sellPrice && sellPrice < price ? (
+          {salePrice && salePrice < price ? (
             <>
               <span className="text-lg text-white font-ArialBold line-through">
                 $ {price.toFixed(2)}
               </span>{" "}
               <span className="text-lg text-white font-ArialBold">
-                $ {sellPrice.toFixed(2)}
+                $ {salePrice.toFixed(2)}
               </span>
             </>
           ) : (

@@ -1,13 +1,22 @@
 
 import { apiSlice } from '../api/apiSlice'
 
-interface Image {
-  filename: string
-  url: string
+export interface Image {
+  filename: string;
+  url: string;
+   thumbUrl?: string | null;
 }
 
-interface GetImagesResponse {
-  images: Image[]
+export interface GetImagesResponse {
+  images: Image[];
+    paging: {
+    page: number;
+    limit: number;
+    total: number;
+    totalPages: number;
+    hasPrev: boolean;
+    hasNext: boolean;
+  };
 }
 
 interface GetImageDetailsResponse {
@@ -34,12 +43,19 @@ interface UpdateImageResponse {
 export const uploadApi = apiSlice.injectEndpoints({
   overrideExisting: false,
   endpoints: (build) => ({
-    // GET /upload/getImages
-    getImages: build.query<GetImagesResponse, void>({
-      query: () => '/upload/getImages',
-      providesTags: ['Images'],
+ 
+ getImages: build.query<GetImagesResponse, { page?: number; limit?: number }>({
+      query: (args = {}) => {
+        const page = args.page ?? 1;
+        const limit = args.limit ?? 12;
+        return `/upload/getImages?page=${page}&limit=${limit}`;
+      },
+      providesTags: (_res, _err, arg) => [
+        { type: "Images", id: "LIST" },
+        { type: "Images", id: `PAGE-${arg.page ?? 1}-${arg.limit ?? 12}` },
+      ],
     }),
-
+    
     // GET /upload/:filename
     getImageDetails: build.query<GetImageDetailsResponse, string>({
       query: (filename) => `/upload/${filename}`,
@@ -50,6 +66,18 @@ export const uploadApi = apiSlice.injectEndpoints({
     uploadImage: build.mutation<UploadImageResponse, FormData>({
       query: (formData) => ({
         url: '/upload/create',
+        method: 'POST',
+        body: formData,
+      }),
+      invalidatesTags: ['Images'],
+    }),
+    // ✅ NUEVO: bulk
+    uploadImagesBulk: build.mutation<
+      { message: string; success: { filename: string; url: string }[]; failed: { originalName: string; reason: string }[]; counts: { success: number; failed: number; total: number } },
+      FormData
+    >({
+      query: (formData) => ({
+        url: '/upload/bulk',
         method: 'POST',
         body: formData,
       }),
@@ -89,4 +117,5 @@ export const {
   useUploadImageMutation,
   useDeleteImageMutation,
   useUpdateImageMutation,
+  useUploadImagesBulkMutation
 } = uploadApi

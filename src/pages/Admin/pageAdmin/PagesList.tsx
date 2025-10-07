@@ -3,9 +3,14 @@ import React, { useState, useMemo } from "react";
 import { format } from "date-fns";
 import { Search } from "lucide-react";
 import { useNavigate } from "react-router-dom";
-import { useGetPagesQuery } from "@/store/features/api/pageApi";
+import {
+  useDeletePageMutation,
+  useGetPagesQuery,
+} from "@/store/features/api/pageApi";
 import { DataError } from "@/components/atoms/DataError";
 import { EmptyData } from "@/components/atoms/EmptyData";
+import ConfirmDialog from "@/components/atoms/admin/ConfirmModal";
+import { toast } from "@/hooks/use-toast";
 
 const ITEMS_PER_PAGE = 5;
 
@@ -13,7 +18,8 @@ export default function PagesList() {
   const [search, setSearch] = useState("");
   const [sortOrder, setSortOrder] = useState<"asc" | "desc">("asc");
   const [page, setPage] = useState(1);
-
+  const [open, setopen] = useState(false);
+  const [idToDelete, setidToDelete] = useState(null);
   const navigate = useNavigate();
 
   const apiSort = useMemo<"oldest" | "newest">(
@@ -32,7 +38,7 @@ export default function PagesList() {
     page,
     limit: ITEMS_PER_PAGE,
   });
-
+  const [deletePage, { isLoading: isDeleting }] = useDeletePageMutation();
   // 4) Si hubo error, lo mostramos
   if (isError) {
     return <DataError title={"Error to show pages"} darkTheme={true} />;
@@ -47,6 +53,35 @@ export default function PagesList() {
   const totalItems = apiResponse?.meta.total; // Total de registros
   const totalPages = Math.ceil(totalItems / ITEMS_PER_PAGE);
 
+  const handleDelete = async () => {
+    const id = idToDelete;
+    if (!id) return;
+    try {
+      await deletePage(id).unwrap();
+      toast({
+        className: "border-l-4 border-green-500",
+        title: "✅ Page Delete",
+        description: "The was deleted successfully.",
+      });
+    } catch (err) {
+      const msg =
+        err?.data?.message ||
+        err?.message ||
+        "Was an error to Delete this page";
+      toast({
+        className: "border-l-4 border-red-500 ",
+        title: "❌ Fail",
+        description: msg,
+      });
+    } finally {
+      setopen(false);
+      setidToDelete(null);
+    }
+  };
+  const handleOpen = (id: number) => {
+    setopen(true);
+    setidToDelete(id);
+  };
   return (
     <div className="p-6 text-white">
       {/* === FILTRO Y ORDEN === */}
@@ -78,72 +113,111 @@ export default function PagesList() {
       </div>
 
       {/* === TABLA DE RESULTADOS === */}
-      <div className="w-full overflow-x-auto rounded-lg border border-gray-700">
+      <div className="w-full overflow-x-auto rounded-lg border border-gray-700/70 shadow-sm">
         <table className="w-full text-left text-sm">
-          <thead className="bg-gray-800 text-gray-400 uppercase text-xs">
+          <thead className="bg-gray-800/80 text-gray-300 uppercase text-xs">
             <tr>
-              <th className="p-3">Title</th>
-              <th className="p-3 text-right">Published by</th>
+              <th className="p-3 font-ArialBold tracking-wide">Title</th>
+              <th className="p-3 text-right font-ArialBold tracking-wide">
+                Published by
+              </th>
             </tr>
           </thead>
+
           <tbody>
             {isLoading
               ? Array.from({ length: 5 }).map((_, i) => (
-                  <tr
-                    key={i}
-                    className="border-b border-gray-800 animate-pulse"
-                  >
+                  <tr key={i} className="border-b border-gray-800">
                     <td className="p-3">
-                      <div className="h-4 bg-gray-700 rounded w-1/3 mb-2" />
-                      <div className="h-3 bg-gray-600 rounded w-1/4" />
+                      <div className="h-4 bg-gray-700/80 rounded w-1/3 mb-2 animate-pulse" />
+                      <div className="h-3 bg-gray-700/60 rounded w-1/4 animate-pulse" />
                     </td>
-                    <td className="p-3 text-right whitespace-nowrap">
-                      <div className="h-4 bg-gray-700 rounded w-1/4 mb-2 mx-auto" />
-                      <div className="h-3 bg-gray-600 rounded w-1/5 mx-auto" />
+                    <td className="p-2 text-right whitespace-nowrap">
+                      <div className="h-4 bg-gray-700/80 rounded w-1/4 mb-2 ml-auto animate-pulse" />
+                      <div className="h-3 bg-gray-700/60 rounded w-1/5 ml-auto animate-pulse" />
                     </td>
                   </tr>
                 ))
-              : pages.map((p) => (
-                  <tr
-                    key={p.id}
-                    className="border-b border-gray-800 hover:bg-gray-800 group"
-                  >
-                    <td className="p-3">
-                      <div className="text-sapphire-400 font-medium cursor-pointer">
-                        {p.title}
-                      </div>
-                      <div className="hidden group-hover:flex gap-4 mt-1 text-sm text-sapphire-300">
+              : pages.map((p) => {
+                  const disabledTrash = isDeleting || p.slug === "banner";
+                  return (
+                    <tr
+                      key={p.id}
+                      className="group border-b border-gray-800 transition-colors duration-150 hover:bg-gray-800/60 focus-within:bg-gray-800/60"
+                    >
+                      <td className="p-2 align-top">
+                        {/* Título clickable con mejor hover/focus */}
                         <button
-                          className="hover:underline"
+                          type="button"
                           onClick={() => navigate(`/${p.slug}`)}
+                          className="text-sapphire-300 hover:text-sapphire-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sapphire-500/60 rounded transition-colors duration-150 font-medium"
+                          title={`Open “${p.title}”`}
                         >
-                          View
+                          {p.title}
                         </button>
-                        <button
-                          className="hover:underline"
-                          onClick={() =>
-                            navigate(`/dashboard/pages/editor/${p.slug}`)
-                          }
-                        >
-                          Quick Edit
-                        </button>
-                        <button className="hover:underline text-red-400">
-                          Trash
-                        </button>
-                      </div>
-                    </td>
-                    <td className="p-3 text-right text-gray-400 whitespace-nowrap">
-                      <div>{p.author}</div>
-                      <div className="text-xs">
-                        {format(new Date(p.createdAt), "yyyy/MM/dd · h:mm a")}
-                      </div>
-                    </td>
-                  </tr>
-                ))}
+
+                        {/* Acciones visibles en hover del row y focus dentro */}
+                        <div className="flex gap-4 mt-1 text-sm text-sapphire-300 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-150">
+                          <button
+                            className="hover:underline hover:text-sapphire-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sapphire-500/60 rounded font-ArialRegular transition-colors duration-150"
+                            onClick={() => navigate(`/${p.slug}`)}
+                          >
+                            View
+                          </button>
+
+                          <button
+                            className="hover:underline hover:text-sapphire-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sapphire-500/60 rounded font-ArialRegular transition-colors duration-150"
+                            onClick={() =>
+                              navigate(`/dashboard/pages/editor/${p.slug}`)
+                            }
+                          >
+                            Quick Edit
+                          </button>
+
+                          <button
+                            disabled={disabledTrash}
+                            onClick={() => handleOpen(p.id)}
+                            className={[
+                              "font-ArialBold rounded transition-colors duration-150",
+                              "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500/60",
+                              disabledTrash
+                                ? "text-gray-500 cursor-not-allowed pointer-events-none"
+                                : "text-red-400 hover:text-red-300 hover:underline",
+                            ].join(" ")}
+                            title={
+                              disabledTrash
+                                ? "This page cannot be deleted"
+                                : "Move to trash"
+                            }
+                            aria-disabled={disabledTrash}
+                          >
+                            Trash
+                          </button>
+                        </div>
+                      </td>
+
+                      <td className="p-3 text-right text-gray-400 whitespace-nowrap">
+                        <div className="text-gray-300">{p.author}</div>
+                        <div className="text-xs text-gray-400/80">
+                          {format(new Date(p.createdAt), "yyyy/MM/dd · h:mm a")}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
           </tbody>
         </table>
       </div>
 
+      <ConfirmDialog
+        darkTheme={true}
+        loading={isDeleting}
+        onOpenChange={setopen}
+        open={open}
+        description={"This action cannot be undone."}
+        onConfirm={handleDelete}
+        title="Do you Want to Delete this page ?"
+      />
       {/* === PAGER === */}
       <div className="mt-6 flex justify-center gap-2">
         {Array.from({ length: totalPages }, (_, i) => i + 1).map((n) => (

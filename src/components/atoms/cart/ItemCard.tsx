@@ -1,5 +1,5 @@
 // src/components/organisms/ItemCards.tsx
-import React, { useEffect } from "react";
+import React, { useEffect, useMemo } from "react";
 import { useSelector, useDispatch } from "react-redux";
 import { FiMinus, FiPlus, FiTrash2 } from "react-icons/fi";
 import { useNavigate } from "react-router-dom";
@@ -16,21 +16,36 @@ const ItemCards: React.FC = () => {
   const dispatch = useDispatch();
   const navigate = useNavigate();
 
-  const { data: storeConfig, isLoading: isLoadingStore } =
-    useGetStoreConfigQuery();
+  const { data, isLoading: isLoadingStore, isError } = useGetStoreConfigQuery();
 
-  // 1️⃣ Obtener productos y totales del store
+  // Config efectiva: si hay error, tratar como "sin config" (null)
+  const effectiveCfg = useMemo(
+    () => (isError ? null : data ?? null),
+    [data, isError]
+  );
+
+  // Label dinámico para el impuesto
+  const taxLabel =
+    effectiveCfg?.taxLabel && effectiveCfg.taxLabel.trim().length
+      ? effectiveCfg.taxLabel.trim()
+      : "Card fees";
+
+  // Store state
   const products = useSelector((state: RootState) => state.orders.products);
+  const tipPercent = useSelector((state: RootState) => state.orders.tipPercent);
   const { subTotal, total, tip, tax } = useSelector(
     (state: RootState) => state.orders.totals
   );
 
-  // 2️⃣ Handlers de cantidad
+  // Recalcular SIEMPRE al cambiar productos/propina/config
+  useEffect(() => {
+    dispatch(recalculateTotals(effectiveCfg));
+  }, [dispatch, products, tipPercent, effectiveCfg]);
+
+  // Handlers de cantidad
   const handleIncrement = (lineKey: string) => {
     dispatch(incrementProductQuantity({ lineKey, increment: 1 }));
-    if (storeConfig) {
-      dispatch(recalculateTotals(storeConfig));
-    }
+    dispatch(recalculateTotals(effectiveCfg));
   };
 
   const handleDecrementOrRemove = (lineKey: string, quantity: number) => {
@@ -39,15 +54,9 @@ const ItemCards: React.FC = () => {
     } else {
       dispatch(removeProduct(lineKey));
     }
-    if (storeConfig) {
-      dispatch(recalculateTotals(storeConfig));
-    }
+    dispatch(recalculateTotals(effectiveCfg));
   };
-  useEffect(() => {
-    if (storeConfig) {
-      dispatch(recalculateTotals(storeConfig));
-    }
-  }, [storeConfig, dispatch]);
+
   return (
     <div className="container mx-auto p-4">
       <div className="flex flex-col lg:flex-row md:space-x-6">
@@ -135,9 +144,7 @@ const ItemCards: React.FC = () => {
                                 increment: newQty - p.quantity,
                               })
                             );
-                            if (storeConfig) {
-                              dispatch(recalculateTotals(storeConfig)); // ✅ recalcula
-                            }
+                            dispatch(recalculateTotals(effectiveCfg));
                           }
                         }}
                         className="w-16 text-center border-gray-700  font-ArialBold  border rounded px-2 py-1 text-gray-900"
@@ -182,10 +189,17 @@ const ItemCards: React.FC = () => {
                   ${tip.toFixed(2)}
                 </span>
               </div>
-              <div className="flex justify-between text-gray-600 mb-4">
-                <span className="text-gray-600 font-semibold">Tax</span>
-                <span className="text-gray-800 font-semibold">${tax}</span>
-              </div>
+              {tax > 0 && (
+                <div className="flex justify-between text-gray-600 mb-4">
+                  <span className="text-gray-600 font-semibold">
+                    {taxLabel}
+                  </span>
+                  <span className="text-gray-800 font-semibold">
+                    ${Number(tax).toFixed(2)}
+                  </span>
+                </div>
+              )}
+
               <hr className="mb-4" />
               <div className="flex justify-between mb-4">
                 <span className="text-gray-800 font-semibold text-lg">

@@ -293,7 +293,7 @@ export const Privacy = () => {
         agrees to provide privacy protections similar to those in this Policy.
       </p>
       <p className="font-ArialRegular mb-4">
-        In no event will we sell or license your data to third parties except as
+        In no event will we sale or license your data to third parties except as
         described or as required by law.
       </p>
       {/* Salvaguarda de la Información */}
@@ -382,7 +382,7 @@ export const Privacy = () => {
       <p className="font-ArialRegular mb-4">
         This CA Addendum applies solely to California residents (“consumers” or
         “you”) and describes our practices regarding the collection, use, and
-        disclosure of personal information. We do not generally sell information
+        disclosure of personal information. We do not generally sale information
         as traditionally understood, but we will comply with applicable law
         regarding advertising technology activities.
       </p>

@@ -4,6 +4,12 @@ import { Button } from "@/components/ui/button";
 import { LuImagePlus } from "react-icons/lu";
 import { ModalImages } from "@/components/atoms/admin/ModalImages";
 
+interface Image {
+  filename: string;
+  url: string;
+  thumbUrl?: string | null;
+}
+
 interface Props {
   showImages: boolean;
   isEditing: boolean;
@@ -16,10 +22,17 @@ interface Props {
   setForm: (f: Props["form"]) => void;
   onSubmit: () => void;
   isBusy: boolean;
-  images: Array<{ url: string }>;
-  isLoadingImages: boolean;
+
   isImageSelectorOpen: boolean;
   setIsImageSelectorOpen: (v: boolean) => void;
+  images: Image[];
+  isLoadingImages: boolean;
+  imagePage: number;
+  imageTotalPages: number;
+  onChangeImagePage: (p: number) => void;
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  onRefreshImages: () => Promise<any>;
 }
 
 export default function OptionValueForm({
@@ -30,6 +43,10 @@ export default function OptionValueForm({
   onSubmit,
   isBusy,
   images,
+  imagePage,
+  onChangeImagePage,
+  onRefreshImages,
+  imageTotalPages,
   isLoadingImages,
   isImageSelectorOpen,
   setIsImageSelectorOpen,
@@ -87,10 +104,11 @@ export default function OptionValueForm({
       <ModalImages
         isOpen={isImageSelectorOpen}
         onClose={() => setIsImageSelectorOpen(false)}
-        images={images.map((img, idx) => ({
-          url: img.url,
-          filename: img.url.split("/").pop() || `image-${idx}`,
-        }))}
+        images={images}
+        page={imagePage} // ⬅ NUEVO
+        totalPages={imageTotalPages} // ⬅ NUEVO
+        onPageChange={onChangeImagePage} // ⬅ NUEVO
+        onRefresh={onRefreshImages}
         loading={isLoadingImages}
         onSelect={(url) => {
           setForm({ ...form, imageUrl: url });

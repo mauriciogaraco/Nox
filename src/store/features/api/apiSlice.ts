@@ -46,8 +46,12 @@ const baseQueryWithReauth: BaseQueryFn<
     typeof args.url === 'string' &&
     args.url.includes('/upload/create');
 
+    const isBulkUpload =
+    typeof args !== 'string' &&
+    typeof args.url === 'string' &&
+    args.url.includes('/upload/bulk');
   // 3.1) Lanzar la petición original con el baseQuery adecuado
-  const rawBase = isUpload ? baseQueryForm : baseQueryJson;
+  const rawBase = (isUpload || isBulkUpload) ? baseQueryForm : baseQueryJson;
 
   let result = await rawBase(args, api, extraOptions);
 

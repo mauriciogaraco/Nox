@@ -70,7 +70,7 @@ const SignInForm = () => {
       );
       form.reset();
       if (user.role === "USER") {
-        navigate("/account");
+        navigate("/account/dashboard");
       } else {
         navigate("/dashboard/orders");
       }

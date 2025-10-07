@@ -19,6 +19,8 @@ export interface ActionsValueMenuProps {
   isAddToGroups: boolean;
   isDeleting?: boolean;
   isBusy?: boolean; // opcional: si estás ejecutando alguna acción
+  onDeleteGlobal?: () => void;
+  isDeletingBulk?: boolean;
 }
 
 const ActionsValueMenu: React.FC<ActionsValueMenuProps> = ({
@@ -31,6 +33,7 @@ const ActionsValueMenu: React.FC<ActionsValueMenuProps> = ({
   isAvailable,
   isDeleting = false,
   isBusy = false,
+  onDeleteGlobal,
 }) => {
   // Si está borrando (o en busy), mostramos spinner para feedback rápido
   if (isDeleting || isBusy || isAddToGroups) {
@@ -79,9 +82,15 @@ const ActionsValueMenu: React.FC<ActionsValueMenuProps> = ({
 
         <DropdownMenuItem
           onClick={onDelete}
+          className="cursor-pointer text-red-300"
+        >
+          Delete here
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          onClick={onDeleteGlobal}
           className="cursor-pointer text-red-400"
         >
-          Delete
+          Delete on All
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

@@ -16,7 +16,7 @@ import Menu from "../pages/menu/Menu";
 import Cart from "../pages/cart/Cart";
 import NotFound from "../pages/NotFound";
 import { Banner } from "../components/containers/Banner";
-import MapPage from "../pages/menu/MapPage";
+
 import AuthPage from "../pages/auth/AuthPage";
 //import { AppPromo } from "../components/containers/AppPromo";
 import Footer from "../components/containers/Footer";
@@ -148,7 +148,6 @@ const AppRoutes: React.FC = () => {
               <Route path="/contact-us" element={<ContactUs />} />
               <Route path="/checkout" element={<Checkout />} />
               <Route path="/cart" element={<Cart />} />
-              <Route path="/map" element={<MapPage />} />
               <Route path="/auth" element={<AuthPage />} />
               <Route path="/terms" element={<TermsConditions />} />
               <Route path="/privacy-policy" element={<PrivacyPolicy />} />

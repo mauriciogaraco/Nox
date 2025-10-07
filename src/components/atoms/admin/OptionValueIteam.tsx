@@ -19,6 +19,7 @@ export interface OptionValueItemProps {
   onDelete: (id: string) => void;
   onToggleHere: (v: OptionValue) => void; // enable/disable SOLO en este grupo
   onToggleAll: (v: OptionValue) => void; // enable/disable en TODOS los grupos (global)
+  onDeleteGlobal: () => void;
 }
 
 const OptionValueItem: React.FC<OptionValueItemProps> = ({
@@ -35,6 +36,7 @@ const OptionValueItem: React.FC<OptionValueItemProps> = ({
   onDelete,
   onToggleHere,
   onToggleAll,
+  onDeleteGlobal,
 }) => {
   return (
     <div
@@ -108,6 +110,7 @@ const OptionValueItem: React.FC<OptionValueItemProps> = ({
           isAddToGroups={isAddingToGroups}
           onAddToGroups={() => onAddToGroups(v.id)} // 🔹 PASAR FUNCIÓN AQUÍ
           isDeleting={isDeletingThis}
+          onDeleteGlobal={onDeleteGlobal}
         />
       </div>
     </div>

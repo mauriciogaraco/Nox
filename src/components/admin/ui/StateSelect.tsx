@@ -42,7 +42,7 @@ export const StateSelect = ({
   return (
     <div className={cn("flex flex-col gap-1", className)}>
       {label && (
-        <Label className="text-base">
+        <Label className="text-xs font-semibold text-gray-600">
           {label}
           {required && <span className="text-red-500">*</span>}
         </Label>

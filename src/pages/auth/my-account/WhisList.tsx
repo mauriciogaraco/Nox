@@ -71,12 +71,12 @@ export const WhisList = () => {
 
                 {/* PRICE */}
                 <td className="px-4 py-4 text-sm text-gray-700">
-                  {item.sellPrice && item.sellPrice > item.price ? (
+                  {item.salePrice && item.salePrice > item.price ? (
                     <>
                       <span className="line-through text-gray-400 mr-2">
                         ${item.price.toFixed(2)}
                       </span>
-                      <span>${item.sellPrice.toFixed(2)}</span>
+                      <span>${item.salePrice.toFixed(2)}</span>
                     </>
                   ) : (
                     <span>${item.price.toFixed(2)}</span>

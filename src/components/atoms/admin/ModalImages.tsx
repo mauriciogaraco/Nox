@@ -1,4 +1,5 @@
 import { Button } from "@/components/ui/button";
+import { toast } from "@/hooks/use-toast";
 import { useUploadImageMutation } from "@/store/features/api/uploadApi";
 import React, { useState } from "react";
 import { IoMdClose } from "react-icons/io";
@@ -9,10 +10,16 @@ interface Props {
   images: Image[];
   loading: boolean;
   onSelect: (url: string) => void;
+  page: number;
+  totalPages: number;
+  onPageChange: (p: number) => void;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  onRefresh: () => Promise<any>;
 }
 interface Image {
   filename: string;
   url: string;
+  thumbUrl?: string | null;
 }
 
 export const ModalImages = ({
@@ -21,11 +28,14 @@ export const ModalImages = ({
   images,
   loading,
   onSelect,
+  onPageChange,
+  page,
+  totalPages,
+  onRefresh,
 }: Props) => {
   const [selected, setSelected] = useState<string>("");
 
-  const [uploadImage, { isLoading: isUploading, error }] =
-    useUploadImageMutation(); // POST /upload/create
+  const [uploadImage, { isLoading: isUploading }] = useUploadImageMutation(); // POST /upload/create
 
   if (!isOpen) return null;
 
@@ -39,13 +49,19 @@ export const ModalImages = ({
 
     try {
       await uploadImage(formData).unwrap();
-      /* setToastMessage("Image uploaded successfully.");
-        setShowToast(true);*/
+
+      toast({
+        className: "border-l-4 border-green-500",
+        title: "✅ Upload completed",
+        description: `Uploaded SuccessFully`,
+      });
+      await onRefresh();
     } catch (err) {
-      console.log("error" + error);
-      console.error("Upload error", err);
-      /*setToastMessage("Error uploading image.");
-        setShowToast(true);*/
+      toast({
+        className: "border-l-4 border-red-500 ",
+        title: "❌ Upload Error",
+        description: err?.data?.message || "Error uploading  images",
+      });
     }
   };
 
@@ -82,8 +98,8 @@ export const ModalImages = ({
               {images.map((i) => (
                 <img
                   key={i.filename}
-                  src={i.url}
-                  alt="server"
+                  src={i.thumbUrl ?? i.url}
+                  alt={i.filename}
                   className={`w-full h-auto object-cover rounded-lg cursor-pointer border-4 ${
                     selected === i.url
                       ? "border-sapphire-500"
@@ -97,6 +113,28 @@ export const ModalImages = ({
         </div>
 
         {/* Footer */}
+        <div className="flex items-center justify-between pt-3">
+          <button
+            className="px-3 py-1 rounded bg-sapphire-700 font-ArialRegular disabled:opacity-50"
+            onClick={() => onPageChange(Math.max(1, page - 1))}
+            disabled={page <= 1 || loading}
+            type="button"
+          >
+            ← Prev
+          </button>
+          <span className="text-sm text-gray-300">
+            Page {page} / {totalPages}
+          </span>
+          <button
+            className="px-3 py-1 rounded bg-sapphire-700 font-ArialRegular disabled:opacity-50"
+            onClick={() => onPageChange(Math.min(totalPages, page + 1))}
+            disabled={page >= totalPages || loading}
+            type="button"
+          >
+            Next →
+          </button>
+        </div>
+
         <div className="flex justify-end gap-2 pt-4">
           <Button variant="secondary" onClick={onClose}>
             Cancel

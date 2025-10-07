@@ -37,21 +37,26 @@ export interface OrderState {
   tipPercent: number;
   totals: Totals;
 }
-
+const DEFAULT_CFG: StoreConfig = {
+  taxEnabled: false,
+  taxPercent: 0,
+  taxFixed: 0,
+  taxLabel: 'Tax',
+};
 // ✅ calculadora sin storeConfig en state
 const calculateTotals = (
   products: Product[],
   tipPercent: number,
   storeConfig: StoreConfig
 ): Totals => {
+    const cfg = storeConfig ?? DEFAULT_CFG; 
   const subTotal = products.reduce((sum, p) => sum + p.price * p.quantity, 0);
 
-  let tax = 0;
-  if (storeConfig.taxEnabled) {
-    tax = subTotal * (storeConfig.taxPercent/100) + storeConfig.taxFixed;
-  }
+ const tax = cfg.taxEnabled
+    ? subTotal * (Number(cfg.taxPercent) / 100) + Number(cfg.taxFixed)
+    : 0;
 
-  const tip = (subTotal + tax) * tipPercent;
+ const tip = (subTotal + tax) * Number(tipPercent || 0);
   const total = subTotal + tax + tip;
 
   return {

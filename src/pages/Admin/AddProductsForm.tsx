@@ -31,7 +31,7 @@ export interface Product {
   id?: number; // opcional en caso de nuevo producto
   name: string;
   price: number;
-  sellPrice?: number;
+  salePrice?: number;
   isCustomizable: boolean;
   //@ts-ignore
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -66,7 +66,7 @@ export default function AddProductsForm({
     name: string;
     description: string;
     price: number;
-    sellPrice?: number;
+    salePrice?: number;
     packMaxItems?: number;
     options: unknown;
     category: string;
@@ -78,7 +78,7 @@ export default function AddProductsForm({
       name: product?.name ?? "",
       description: product?.description ?? "",
       price: product?.price ?? 0,
-      sellPrice: product?.sellPrice,
+      salePrice: product?.salePrice,
       //@ts-ignore
       category: product?.category.name ?? "",
 
@@ -92,7 +92,13 @@ export default function AddProductsForm({
   });
 
   const [createProduct, { isLoading: creating }] = useCreateProductMutation();
-  const { data, isLoading: isLoadingImages } = useGetImagesQuery();
+  const limit = 12;
+  const [page, setpage] = useState(1);
+  const {
+    data,
+    refetch,
+    isLoading: isLoadingImages,
+  } = useGetImagesQuery({ limit, page });
   const images = data?.images ?? [];
   const {
     data: categories,
@@ -129,7 +135,7 @@ export default function AddProductsForm({
         name: product.name ?? "",
         description: product.description ?? "",
         price: product.price ?? 0,
-        sellPrice: product.sellPrice,
+        salePrice: product.salePrice,
         //@ts-ignore
         category: product.category?.name ?? "",
         imageLeftUrl: product.imageLeft?.url ?? "",
@@ -143,7 +149,7 @@ export default function AddProductsForm({
         name: "",
         description: "",
         price: 0,
-        sellPrice: undefined,
+        salePrice: undefined,
         category: "",
         imageLeftUrl: "",
         options: [],
@@ -155,7 +161,7 @@ export default function AddProductsForm({
     name: string;
     description: string;
     price: number;
-    sellPrice?: number;
+    salePrice?: number;
     category: string;
     imageLeftUrl: string;
     isOptionItem?: boolean;
@@ -270,15 +276,15 @@ export default function AddProductsForm({
 
             <div className="w-1/2">
               <label
-                htmlFor="sellPrice"
+                htmlFor="salePrice"
                 className="block text-sm mb-1 font-ArialRegular"
               >
-                Sell price
+                Sale price
               </label>
               <Controller
                 control={control}
-                name="sellPrice"
-                rules={{ required: "The sell price is Required" }}
+                name="salePrice"
+                rules={{ required: "The sale price is Required" }}
                 render={({ field }) => (
                   <InputNumber
                     variant="price"
@@ -290,9 +296,9 @@ export default function AddProductsForm({
                 )}
               />
 
-              {errors.sellPrice && (
+              {errors.salePrice && (
                 <span className="text-sm text-red-400 font-ArialRegular">
-                  {errors.sellPrice.message}
+                  {errors.salePrice.message}
                 </span>
               )}
             </div>
@@ -557,6 +563,10 @@ export default function AddProductsForm({
             setIsImageSelectorOpen(false);
             setSelectedServerImage("");
           }}
+          page={page}
+          onPageChange={setpage}
+          onRefresh={refetch}
+          totalPages={data?.paging.totalPages ?? 1}
           images={images}
           loading={isLoadingImages}
           onSelect={(url) => {

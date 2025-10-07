@@ -66,10 +66,10 @@ const ProductDetails: React.FC = () => {
   useEffect(() => {
     if (!product) return;
 
-    // ✅ base price con fallback a price si sellPrice no aplica
+    // ✅ base price con fallback a price si salePrice no aplica
     const base =
-      product.sellPrice && product.sellPrice > 0
-        ? product.sellPrice
+      product.salePrice && product.salePrice > 0
+        ? product.salePrice
         : product.price;
 
     const extras: number[] = [];
@@ -110,8 +110,8 @@ const ProductDetails: React.FC = () => {
     e.preventDefault();
     if (!product) return;
     const base =
-      product.sellPrice && product.sellPrice > 0
-        ? product.sellPrice
+      product.salePrice && product.salePrice > 0
+        ? product.salePrice
         : product.price;
 
     // 1) Opciones requeridas con groupName y quantity
@@ -207,6 +207,7 @@ const ProductDetails: React.FC = () => {
   // ✅ Regla de habilitación:
   // - Si hay packMaxItems > 0 ⇒ exigir exactamente esa suma y cumplir mínimos & máximos por grupo
   // - Si NO hay packMaxItems ⇒ exigir mínimos por grupo
+  console.log("product", product);
   const isAddDisabled = React.useMemo(() => {
     if (!product) return true;
     if (packMax > 0) {
@@ -246,15 +247,15 @@ const ProductDetails: React.FC = () => {
             {product.description}
           </p>
 
-          {product.sellPrice !== null &&
-          product.sellPrice < product.price &&
-          product.sellPrice > 0 ? (
+          {product.salePrice !== null &&
+          product.salePrice < product.price &&
+          product.salePrice > 0 ? (
             <>
               <p className="text-2xl text-midnight-900 font-semibold line-through">
                 ${product.price.toFixed(2)}
               </p>{" "}
               <p className="text-2xl text-midnight-900 font-semibold mb-6">
-                ${product.sellPrice.toFixed(2)}
+                ${product.salePrice.toFixed(2)}
               </p>
             </>
           ) : (
@@ -368,18 +369,18 @@ const ProductDetails: React.FC = () => {
             {/* Cantidad general y botón */}
             <div>
               <CartCounter
-                price={product.sellPrice}
+                price={product.salePrice}
                 onQuantityChange={handleQuantityChange}
               />
               <button
                 type="submit"
-                disabled={isAddDisabled} // 🆕
+                disabled={isAddDisabled}
                 className={`w-full mt-4 p-3 text-white font-ArialBold text-xl rounded-full transition shadow-lg
     ${
       isAddDisabled
         ? "bg-midnight-950 opacity-50 cursor-not-allowed"
         : "bg-midnight-950 hover:bg-midnight-900"
-    }`} // 🆕
+    }`}
               >
                 Add to cart ${totalPrice.toFixed(2)}
               </button>

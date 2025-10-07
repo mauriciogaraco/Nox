@@ -1,12 +1,11 @@
 import React, { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
-
 import {
   useGetStoreConfigQuery,
   useUpdateStoreConfigMutation,
 } from "@/store/features/api/storeConfigApi";
-
 import { InputNumber } from "@/components/ui/InputNumber";
+import { Input } from "@/components/ui/input";
 import { MdOutlineDone } from "react-icons/md";
 import { motion } from "framer-motion";
 import { toast } from "@/hooks/use-toast";
@@ -23,13 +22,15 @@ export const SettingsPage = () => {
   const [taxEnabled, setTaxEnabled] = useState(false);
   const [taxPercent, setTaxPercent] = useState(0);
   const [taxFixed, setTaxFixed] = useState(0);
+  const [taxLabel, setTaxLabel] = useState("");
 
   // 4️⃣ Sincronizar cuando cargue data
   useEffect(() => {
     if (data) {
-      setTaxEnabled(data.taxEnabled);
-      setTaxPercent(data.taxPercent);
-      setTaxFixed(data.taxFixed);
+      setTaxEnabled(Boolean(data.taxEnabled));
+      setTaxPercent(Number(data.taxPercent ?? 0));
+      setTaxFixed(Number(data.taxFixed ?? 0));
+      setTaxLabel(data?.taxLabel ?? "Card fees"); // fallback legible
     }
   }, [data]);
 
@@ -40,21 +41,21 @@ export const SettingsPage = () => {
         taxEnabled,
         taxPercent,
         taxFixed,
+        taxLabel: (taxLabel || "").trim() || "Card fees",
       }).unwrap();
 
-      // Optionally refetch
       refetch();
       toast({
         className: "border-l-4 border-green-500",
         title: "✅  Success",
-        description: "Your value vas created",
+        description: "Settings updated",
       });
     } catch (error) {
       console.error(error);
       toast({
         className: "border-l-4 border-red-500 ",
         title: "❌  Error",
-        description: error.message || "Was an error to add value",
+        description: error?.message || "There was an error updating settings",
       });
     }
   };
@@ -86,8 +87,9 @@ export const SettingsPage = () => {
       <h1 className="text-3xl my-4 font-ArialBold">Settings</h1>
 
       <div className="w-2/3 bg-[#15203a] border border-sapphire-700 p-4 rounded-2xl ml-4 space-y-4">
-        <h3 className="text-xl mb-2 font-ArialRegular">Tax Config</h3>
+        <h3 className="text-xl mb-2 font-ArialRegular">Fees/Tax Config</h3>
 
+        {/* Enable */}
         <div className="flex items-center space-x-2">
           <label className="flex items-center cursor-pointer">
             <input
@@ -107,25 +109,39 @@ export const SettingsPage = () => {
               {taxEnabled && <MdOutlineDone className="w-4 h-4 text-white" />}
             </motion.div>
           </label>
-          <span className="font-ArialRegular">Enable Tax</span>
+          <span className="font-ArialRegular">Enable Fees/Tax</span>
         </div>
 
+        {/* Label del cargo/impuesto */}
         <div className="space-y-2">
           <label className="block">
-            <span className="text-sm font-ArialRegular">Tax Percent (%)</span>
+            <span className="text-sm font-ArialRegular">Fee/Tax Label</span>
+            <Input
+              placeholder='e.g. "Card fees", "Service fee", "Sales tax"'
+              value={taxLabel}
+              onChange={(e) => setTaxLabel(e.target.value)}
+              className="mt-1"
+            />
+          </label>
+        </div>
+
+        {/* Números */}
+        <div className="space-y-2">
+          <label className="block">
+            <span className="text-sm font-ArialRegular">Percent (%)</span>
             <InputNumber
               variant="price"
-              placeholder="Tax Percent"
+              placeholder="Percent"
               value={taxPercent}
               onChange={setTaxPercent}
             />
           </label>
 
           <label className="block">
-            <span className="text-sm font-ArialRegular">Tax Fixed ($)</span>
+            <span className="text-sm font-ArialRegular">Fixed ($)</span>
             <InputNumber
               variant="price"
-              placeholder="Tax Fixed"
+              placeholder="Fixed amount"
               value={taxFixed}
               onChange={setTaxFixed}
             />

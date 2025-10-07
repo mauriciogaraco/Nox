@@ -14,13 +14,13 @@ import AlertDialogItem from "@/components/atoms/admin/AlertDialogItem";
 
 import AddValueToGroupsModal from "@/components/admin/ui/AddValueToGroupsModal";
 import { useState } from "react";
+import { useGetOptionGroupQuery } from "@/store/features/api/optionGroupApi";
 
 interface Props {
   groupId: string;
-  showImages: boolean;
 }
 
-export default function OptionValuesPanel({ groupId, showImages }: Props) {
+export default function OptionValuesPanel({ groupId }: Props) {
   const {
     values,
     isLoading,
@@ -54,10 +54,31 @@ export default function OptionValuesPanel({ groupId, showImages }: Props) {
     confirmAddToGroups,
     isCloning,
     groupsForModal,
+    // NUEVOS para global por nombre (uno):
+    bulkNameToDelete,
+    isBulkDeleting,
+    confirmDeleteGlobalForOne,
+    cancelDeleteGlobalForOne,
+    onConfirmDeleteGlobalForOne,
   } = useOptionValuesPanel(groupId);
+  // Trae el grupo para leer showImages fresco
 
-  const { data, isLoading: isLoadingImages } = useGetImagesQuery();
+  const { data: groupInfo } = useGetOptionGroupQuery(groupId, {
+    skip: !groupId,
+  });
+  const showImages = !!groupInfo?.showImages;
+
+  const [page, setPage] = useState(1);
+  const limit = 12;
+
+  const {
+    data,
+    isLoading: isLoadingImages,
+    refetch: refetchImages,
+  } = useGetImagesQuery({ page, limit });
+
   const images = data?.images ?? [];
+  const totalPages = data?.paging?.totalPages ?? 1;
 
   // ✅ añade arriba en el componente (ya importaste useState):
   const [isImageSelectorOpen, setIsImageSelectorOpen] = useState(false);
@@ -104,6 +125,8 @@ export default function OptionValuesPanel({ groupId, showImages }: Props) {
               onToggleSelect={toggleSelectOne}
               onEdit={setEditingId}
               onDelete={confirmDelete}
+              // NUEVO: pasar el callback para borrar global el NOMBRE de este item
+              onDeleteGlobal={() => confirmDeleteGlobalForOne(v.name)}
               onAddToGroups={() => openAddToGroups(v.id)}
               // spinner opcional en el ítem durante el clone
               isAddingToGroups={isCloning}
@@ -129,8 +152,7 @@ export default function OptionValuesPanel({ groupId, showImages }: Props) {
           Disabled
         </span>
         <span className="block mt-1">
-          "Here" = solo este grupo. "All" = todos los grupos (por producto
-          referenciado o por nombre).
+          "Here" = only on this group. "All" = for all groups
         </span>
       </div>
 
@@ -159,6 +181,10 @@ export default function OptionValuesPanel({ groupId, showImages }: Props) {
         onSubmit={editingId ? onSaveEdit : onAdd}
         isBusy={isCreating || isUpdating}
         images={images}
+        imagePage={page}
+        imageTotalPages={totalPages}
+        onChangeImagePage={setPage}
+        onRefreshImages={refetchImages}
         isLoadingImages={isLoadingImages}
         isImageSelectorOpen={isImageSelectorOpen}
         setIsImageSelectorOpen={setIsImageSelectorOpen}
@@ -172,6 +198,22 @@ export default function OptionValuesPanel({ groupId, showImages }: Props) {
         isSubmitting={isCloning}
         onConfirm={confirmAddToGroups} // recibe { targetGroupIds, onConflict, matchBy }
       />
+
+      {/* NUEVO diálogo: borrar GLOBAL por un nombre (del menú del item) */}
+
+      {bulkNameToDelete && (
+        <AlertDialogItem
+          open={Boolean(bulkNameToDelete)}
+          onOpenChange={(val) => {
+            if (!val && !isBulkDeleting) cancelDeleteGlobalForOne();
+          }}
+          darkTheme
+          onConfirm={onConfirmDeleteGlobalForOne}
+          loading={isBulkDeleting}
+          title={`Delete ALL "${bulkNameToDelete}" globally?`}
+          description={`This will remove "${bulkNameToDelete}" from ALL groups and related links.`}
+        />
+      )}
     </div>
   );
 }

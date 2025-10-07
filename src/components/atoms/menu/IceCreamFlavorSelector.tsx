@@ -1,5 +1,6 @@
 import React from "react";
 import { motion } from "framer-motion";
+import ImageEmpty from "../../../assets/base/illustration-gallery-icon.png";
 
 export type FlavorOption = {
   id: string;
@@ -40,7 +41,7 @@ const IceCreamFlavorSelector: React.FC<IceCreamFlavorSelectorProps> = ({
             >
               <div className="w-36 h-32 md:w-56 md:h-56 overflow-hidden">
                 <img
-                  src={flavor.imageUrl}
+                  src={flavor.imageUrl?.length ? flavor.imageUrl : ImageEmpty}
                   alt={flavor.name}
                   className="object-cover w-full h-full"
                 />

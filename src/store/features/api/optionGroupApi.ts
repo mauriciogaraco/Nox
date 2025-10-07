@@ -41,7 +41,26 @@ type BulkCloneResponse = {
   results: Array<{ groupId: string; action: 'created'|'updated'|'skipped'; valueId: string }>;
 };
 
+// --- Tipos (colócalos junto a los demás tipos de ese archivo) ---
+type BulkDeleteByNamePayload = {
+  name: string;
+  dryRun?: boolean;
+};
 
+type BulkDeleteByNameResponse = {
+  // respuesta en modo normal
+  deleted?: { productOptionValueCount: number; optionValueCount: number };
+  name?: string;
+
+  // respuesta cuando no hay matches
+  count?: number; // 0
+  note?: string;
+  matches?: Array<{ id: string; name: string; groupId: string; productRefId: string | null }>;
+
+  // respuesta en dryRun
+  dryRun?: true;
+  wouldDelete?: { optionValueCount: number };
+};
 
 type CreateOptionValueFromProductPayload = {
   targetGroupId: string;
@@ -71,11 +90,10 @@ export const optionGroupApi = apiSlice.injectEndpoints({
     // 1. Listar todos los grupos
     getOptionGroups: build.query<OptionGroup[], void>({
       query: () => ({ url: '/option-group', method: 'GET' }),
-      providesTags: (result = []) => [
-        { type: 'OptionGroup' as const, id: 'LIST' },
-        //@ts-ignore
-        ...result.map(({ groupId }) => ({ type: 'OptionGroup' as const, id: groupId })),
-      ],
+   providesTags: (result = []) => [
+  { type: 'OptionGroup' as const, id: 'LIST' },
+  ...result.map((g) => ({ type: 'OptionGroup' as const, id: g.id })),
+]
     }),
 
     // 2. Obtener un grupo por ID
@@ -94,20 +112,37 @@ export const optionGroupApi = apiSlice.injectEndpoints({
       invalidatesTags: [{ type: 'OptionGroup', id: 'LIST' }],
     }),
 
-    // 4. Actualizar grupo
-    updateOptionGroup: build.mutation<OptionGroup, OptionGroup>({
-      //@ts-ignore
-      query: ({ groupId, ...patch }) => ({
-        url: `/option-group/${groupId}`,
-        method: 'PUT',
-        body: patch,
-      }),
-      //@ts-ignore
-    invalidatesTags: (_res, _err, { groupId }) => [
-      { type: 'OptionGroup', id: groupId },
-      { type: 'OptionGroup', id: 'LIST' },
-    ],
-    }),
+updateOptionGroup: build.mutation<OptionGroup, OptionGroup>({
+  // @ts-ignore
+  query: ({ groupId, ...patch }) => ({
+    url: `/option-group/${groupId}`,
+    method: 'PUT',
+    body: patch,
+  }),
+  // @ts-ignore
+  invalidatesTags: (_res, _err, { groupId }) => [
+    { type: 'OptionGroup' as const, id: groupId },
+    { type: 'OptionGroup' as const, id: 'LIST' },
+    { type: 'OptionValue' as const, id: 'LIST' },
+    { type: 'OptionValue' as const, id: `LIST-${groupId}` },
+  ],
+  //@ts-ignore
+  async onQueryStarted({ groupId }, { dispatch, queryFulfilled }) {
+    try {
+      await queryFulfilled;
+    } finally {
+      // 👇 empuje imperativo post-commit
+      dispatch(
+        apiSlice.util.invalidateTags([
+          { type: 'OptionGroup', id: groupId },
+          { type: 'OptionValue', id: `LIST-${groupId}` },
+          { type: 'OptionValue', id: 'LIST' },
+        ])
+      );
+    }
+  },
+})
+,
 
     // 5. Borrar grupo
     deleteOptionGroup: build.mutation<{ success: boolean; groupId: string }, string>({
@@ -122,18 +157,23 @@ export const optionGroupApi = apiSlice.injectEndpoints({
     }),
 
 
-    // VALORES DE OPCIÓN (dentro de cada grupo)
+// optionGroupApi.ts
+getOptionValues: build.query<OptionValue[], string>({
+  query: (groupId) => ({
+    url: `/option-group/${groupId}/values`,
+    method: 'GET',
+  }),
+  providesTags: (result, _err, groupId) => [
+    // 🔑 puente con el grupo
+    { type: 'OptionGroup' as const, id: groupId },
 
-    // 6. Listar valores de un grupo
-    getOptionValues: build.query<OptionValue[], string>({
-      query: (groupId) => ({ url: `/option-group/${groupId}/values`, method: 'GET' }),
+    // y las tags de valores (lista + por grupo + por item)
+    { type: 'OptionValue' as const, id: 'LIST' },
+    { type: 'OptionValue' as const, id: `LIST-${groupId}` },
+    ...(result?.length ? result.map(v => ({ type: 'OptionValue' as const, id: v.id })) : []),
+  ],
+}),
 
-      providesTags: (result = [], _err, ) => [
-        { type: 'OptionValue' as const, id: 'LIST' },
-        //@ts-ignore
-        ...result.map(({ valueId }) => ({ type: 'OptionValue' as const, id: valueId })),
-      ],
-    }),
 
     // 7. Obtener un valor por ID
     getOptionValue: build.query<OptionValue, { groupId: string; valueId: string }>({
@@ -175,9 +215,10 @@ export const optionGroupApi = apiSlice.injectEndpoints({
         url: `/option-group/${groupId}/values/${valueId}`,
         method: 'DELETE',
       }),
-      invalidatesTags: (_res, _err, { valueId }) => [
+      invalidatesTags: (_res, _err, { groupId,valueId }) => [
         { type: 'OptionValue' as const, id: valueId },
         { type: 'OptionValue', id: 'LIST' },
+        { type: 'OptionValue' as const, id: `LIST-${groupId}` },
       ],
     }),
 // ✅ 11) Clonar un OptionValue a otro grupo
@@ -224,6 +265,15 @@ bulkCloneOptionValue: build.mutation<BulkCloneResponse, BulkClonePayload>({
   // Invalidar lo necesario; por simplicidad, invalida lista general
   invalidatesTags: [{ type: 'OptionValue', id: 'LIST' }],
 }),
+// --- Endpoint (inserta dentro de endpoints: (build) => ({ ... })) ---
+bulkDeleteOptionValuesByName: build.mutation<BulkDeleteByNameResponse, BulkDeleteByNamePayload>({
+  query: (payload) => ({
+    url: `/option-values/bulk-delete-by-name`,
+    method: 'POST',
+    body: payload,
+  }),
+  invalidatesTags: [{ type: 'OptionValue' as const, id: 'LIST' }],
+}),
   }),
   overrideExisting: false,
 });
@@ -244,5 +294,6 @@ export const {
   useCloneOptionValueToGroupMutation,
   useCreateOptionValueFromProductMutation,
   useBulkUpdateOptionValuesStatusMutation,
-  useBulkCloneOptionValueMutation
+  useBulkCloneOptionValueMutation,
+  useBulkDeleteOptionValuesByNameMutation
 } = optionGroupApi;

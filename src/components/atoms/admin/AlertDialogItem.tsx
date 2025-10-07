@@ -10,7 +10,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Loader2 } from "lucide-react";
 
-interface ConfirmDialogProps {
+interface AlertDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onConfirm: () => void;
@@ -20,7 +20,7 @@ interface ConfirmDialogProps {
   darkTheme?: boolean;
 }
 
-export default function ConfirmDialog({
+export default function AlertDialogItem({
   open,
   onOpenChange,
   onConfirm,
@@ -28,7 +28,7 @@ export default function ConfirmDialog({
   darkTheme = false,
   title = "Are you sure? 🎉",
   description = "This action cannot be undone.",
-}: ConfirmDialogProps) {
+}: AlertDialogProps) {
   // Evita que se cierre durante loading y evita que el primer click “propague” y cierre
   const blockIfLoading = (e: Event) => {
     if (loading) e.preventDefault();

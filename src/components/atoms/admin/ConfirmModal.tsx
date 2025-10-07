@@ -8,7 +8,6 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Loader2 } from "lucide-react";
-import { useEffect } from "react";
 
 interface ConfirmDialogProps {
   open: boolean;
@@ -29,28 +28,16 @@ export default function ConfirmDialog({
   title = "Are you sure? 🎉",
   description = "This action cannot be undone.",
 }: ConfirmDialogProps) {
-  useEffect(() => {
-    console.log("[ConfirmDialog] open=", open, "loading=", loading);
-    return () => console.log("[ConfirmDialog] unmount");
-  }, [open, loading]);
-
   return (
     <Dialog
       open={open}
       onOpenChange={(val) => {
-        console.log(
-          "[ConfirmDialog] onOpenChange ->",
-          val,
-          "loading=",
-          loading
-        );
         onOpenChange(val);
       }}
     >
       <DialogContent
         onInteractOutside={(e) => {
           if (loading) {
-            console.log("[ConfirmDialog] prevent interact outside (loading)");
             e.preventDefault();
           }
         }}
@@ -58,7 +45,6 @@ export default function ConfirmDialog({
         onCloseAutoFocus={(e) => e.preventDefault()}
         onEscapeKeyDown={(e) => {
           if (loading) {
-            console.log("[ConfirmDialog] prevent ESC (loading)");
             e.preventDefault();
           }
         }}

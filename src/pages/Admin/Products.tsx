@@ -282,15 +282,17 @@ export const Products = () => {
                               </div>
                             </td>
                             <td className="py-2 px-2">
-                              {p.sellPrice !== null &&
-                              p.sellPrice < p.price &&
-                              p.sellPrice > 0 ? (
+                              {p.salePrice !== null &&
+                              p.salePrice < p.price &&
+                              p.salePrice > 0 ? (
                                 <>
-                                  <p className="line-through ">${p.price}</p>
-                                  <p>${p.sellPrice}</p>{" "}
+                                  <p className="line-through ">
+                                    ${p.price.toFixed(2)}
+                                  </p>
+                                  <p>${p.salePrice.toFixed(2)}</p>{" "}
                                 </>
                               ) : (
-                                <p>${p.price}</p>
+                                <p>${p.price.toFixed(2)}</p>
                               )}
                             </td>
                             <td className="py-3 px-4">
