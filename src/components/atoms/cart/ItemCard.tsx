@@ -24,18 +24,10 @@ const ItemCards: React.FC = () => {
     [data, isError]
   );
 
-  // Label dinámico para el impuesto
-  const taxLabel =
-    effectiveCfg?.taxLabel && effectiveCfg.taxLabel.trim().length
-      ? effectiveCfg.taxLabel.trim()
-      : "Card fees";
-
   // Store state
   const products = useSelector((state: RootState) => state.orders.products);
   const tipPercent = useSelector((state: RootState) => state.orders.tipPercent);
-  const { subTotal, total, tip, tax } = useSelector(
-    (state: RootState) => state.orders.totals
-  );
+  const { subTotal } = useSelector((state: RootState) => state.orders.totals);
 
   // Recalcular SIEMPRE al cambiar productos/propina/config
   useEffect(() => {
@@ -177,36 +169,14 @@ const ItemCards: React.FC = () => {
               <h2 className="text-xl font-ArialBold text-sapphire-900 mb-4">
                 Cart Totals
               </h2>
-              <div className="flex justify-between mb-2">
-                <span className="text-gray-600 font-semibold">Subtotal</span>
-                <span className="text-gray-800 font-semibold">
-                  ${subTotal.toFixed(2)}
-                </span>
-              </div>
-              <div className="flex justify-between text-gray-600 mb-4">
-                <span className="text-gray-600 font-semibold">Tip</span>
-                <span className="text-gray-800 font-semibold">
-                  ${tip.toFixed(2)}
-                </span>
-              </div>
-              {tax > 0 && (
-                <div className="flex justify-between text-gray-600 mb-4">
-                  <span className="text-gray-600 font-semibold">
-                    {taxLabel}
-                  </span>
-                  <span className="text-gray-800 font-semibold">
-                    ${Number(tax).toFixed(2)}
-                  </span>
-                </div>
-              )}
 
               <hr className="mb-4" />
               <div className="flex justify-between mb-4">
                 <span className="text-gray-800 font-semibold text-lg">
-                  Total
+                  SubTotal
                 </span>
                 <span className="text-gray-800 font-ArialBold text-xl">
-                  ${total.toFixed(2)}
+                  ${subTotal.toFixed(2)}
                 </span>
               </div>
 

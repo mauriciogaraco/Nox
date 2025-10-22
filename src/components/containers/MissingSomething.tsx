@@ -6,6 +6,7 @@ import { RootState } from "@/store/store";
 // ajusta la ruta si es necesario
 import { addProduct } from "@/store/features/slices/orderSlice";
 import { useGetProductSuggestionsQuery } from "@/store/features/api/productsApi";
+import { FiPlus } from "react-icons/fi";
 
 export function MissingSomething() {
   const dispatch = useDispatch();
@@ -80,12 +81,13 @@ export function MissingSomething() {
           const isImgLoaded = loaded[item.id];
 
           return (
-            <div className="relative m-2" key={item.id}>
-              <button
-                type="button"
-                onClick={() => handleAdd(item)}
-                className="flex flex-col items-center"
-              >
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => handleAdd(item)}
+              className="flex justify-between items-center  w-full m-2"
+            >
+              <div className="flex items-center justify-center ">
                 <div className="w-16 h-16 rounded-full overflow-hidden">
                   {!isImgLoaded && blur && (
                     <Blurhash
@@ -108,32 +110,37 @@ export function MissingSomething() {
                     }
                   />
                 </div>
-                <span className="text-sm font-ArialBold">{item.name}</span>
+                <div className="ml-2 flex flex-col items-start">
+                  <span className="text-sm font-ArialBold text-start">
+                    {item.name}
+                  </span>
 
-                {item.salePrice != null &&
-                Number(item.salePrice) < Number(item.price) ? (
-                  <>
-                    <span className="text-sm line-through opacity-60 font-ArialRegular">
+                  {item.salePrice != null &&
+                  Number(item.salePrice) < Number(item.price) ? (
+                    <>
+                      <span className="text-sm line-through opacity-60 font-ArialRegular">
+                        ${Number(item.price).toFixed(2)}
+                      </span>
+                      <span className="text-base font-ArialRegular">
+                        ${Number(item.salePrice).toFixed(2)}
+                      </span>
+                    </>
+                  ) : (
+                    <span className="text-base font-ArialRegular">
                       ${Number(item.price).toFixed(2)}
                     </span>
-                    <span className="text-base font-ArialRegular">
-                      ${Number(item.salePrice).toFixed(2)}
-                    </span>
-                  </>
-                ) : (
-                  <span className="text-base font-ArialRegular">
-                    ${Number(item.price).toFixed(2)}
-                  </span>
-                )}
-              </button>
+                  )}
+                </div>
+              </div>
+
               <button
                 type="button"
                 onClick={() => handleAdd(item)}
-                className="absolute -top-3 right-0 bg-sapphire-950 text-white p-1 rounded-full w-6 h-6 flex items-center justify-center"
+                className="ml-2 bg-sapphire-950  text-white p-1 rounded-md w-7 h-8 flex items-center justify-center"
               >
-                +
+                <FiPlus />
               </button>
-            </div>
+            </button>
           );
         })}
       </div>

@@ -111,6 +111,7 @@ export const apiSlice = createApi({
     'Product',
     'StoreConfig',
     'Images',
+    'OptionSources',
     'ProductOptions',
     'OptionGroup',
     'OptionValue',

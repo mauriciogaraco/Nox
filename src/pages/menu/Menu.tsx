@@ -91,7 +91,7 @@ const Menu = () => {
     // si quieres mostrar el nombre original en tabs, usa sections[i] aquí:
     label: id,
   }));
-
+console.log(tabs);
   return (
     <div className="menu-wrapper">
       <Slider />

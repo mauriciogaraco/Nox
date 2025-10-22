@@ -2,7 +2,8 @@
 import { Button } from "@/components/ui/button";
 import { motion } from "framer-motion";
 import { MdOutlineDone, MdRemove } from "react-icons/md";
-import React from "react";
+import React, { useState } from "react";
+import OptionPickerModal from "./OptionPickerModal";
 
 interface Props {
   allChecked: boolean;
@@ -12,6 +13,7 @@ interface Props {
   onBulkEnable: () => void;
   onBulkDisable: () => void;
   disabled?: boolean;
+  groupId?: string;
 }
 
 export default function OptionValuesToolbar({
@@ -21,8 +23,10 @@ export default function OptionValuesToolbar({
   onToggleAll,
   onBulkEnable,
   onBulkDisable,
+  groupId,
   disabled,
 }: Props) {
+  const [open, setopen] = useState(false);
   return (
     <div className="flex items-center justify-between mb-3">
       <div className="flex items-center gap-3">
@@ -72,6 +76,18 @@ export default function OptionValuesToolbar({
         >
           Disable selected
         </Button>
+        <Button
+          variant="outline"
+          className="text-yellow-500"
+          onClick={() => setopen(true)}
+        >
+          Add
+        </Button>
+        <OptionPickerModal
+          groupId={groupId}
+          open={open}
+          onClose={() => setopen(!open)}
+        />
       </div>
     </div>
   );

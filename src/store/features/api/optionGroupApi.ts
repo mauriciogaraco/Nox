@@ -3,6 +3,7 @@
 // src/features/optionGroups/optionGroupApi.ts
 import { OptionGroup, OptionValue } from '@/types/system';
 import { apiSlice } from '../api/apiSlice';
+import { BulkAddPayload, BulkAddResp, GetOptionSourcesParams, GetOptionSourcesResp } from './types/optionGroup';
 
 // 🔽 Añade estos tipos (arriba del injectEndpoints, o en tu types)
 type CloneOptionValueToGroupPayload = {
@@ -274,6 +275,52 @@ bulkDeleteOptionValuesByName: build.mutation<BulkDeleteByNameResponse, BulkDelet
   }),
   invalidatesTags: [{ type: 'OptionValue' as const, id: 'LIST' }],
 }),
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+getOptionSources: build.query<any, GetOptionSourcesParams>({
+  query: (args) => ({
+    url: "/option-group/all-opt",
+    params: {
+      source: args.source ?? "all",
+      q: args.q ?? "",
+
+      pageProducts: args.pageProducts,
+      limitProducts: args.limitProducts,
+
+      pageOptions: args.pageOptions,
+      limitOptions: args.limitOptions,
+    },
+  }),
+  // muy importante: incluir page/limit en la cache key
+  serializeQueryArgs: ({ endpointName, queryArgs }) => {
+    return `${endpointName}|${JSON.stringify({
+      source: queryArgs?.source ?? "all",
+      q: queryArgs?.q ?? "",
+      pageProducts: queryArgs?.pageProducts ?? null,
+      limitProducts: queryArgs?.limitProducts ?? null,
+      pageOptions: queryArgs?.pageOptions ?? null,
+      limitOptions: queryArgs?.limitOptions ?? null,
+    })}`;
+  },
+  // y preferimos refetch cuando cambian args
+  keepUnusedDataFor: 0,
+  // note: refetchOnFocus/refetchOnReconnect are not valid endpoint options here;
+  // configure them via createApi defaultOptions or via hook call if needed.
+  providesTags: [{ type: "OptionSources", id: "LIST" }],
+}),
+       /** POST /option-groups/:groupId/option-values/bulk-add */
+    bulkAddOptionValues: build.mutation<BulkAddResp, { groupId: string; body: BulkAddPayload }>({
+      query: ({ groupId, body }) => ({
+        url: `/option-groups/${groupId}/option-values/bulk-add`,
+        method: "POST",
+        body,
+      }),
+      // Invalida listas relacionadas para refrescar UI
+      invalidatesTags: (_res, _err, arg) => [
+        { type: "OptionValue" as const, id: "LIST" },
+        // Si manejas tags por grupo:
+        { type: "OptionValue" as const, id: `GROUP_${arg.groupId}` },
+      ],
+    }),
   }),
   overrideExisting: false,
 });
@@ -295,5 +342,9 @@ export const {
   useCreateOptionValueFromProductMutation,
   useBulkUpdateOptionValuesStatusMutation,
   useBulkCloneOptionValueMutation,
-  useBulkDeleteOptionValuesByNameMutation
+  useBulkDeleteOptionValuesByNameMutation,
+    useGetOptionSourcesQuery,
+  useLazyGetOptionSourcesQuery,
+  useBulkAddOptionValuesMutation,
+
 } = optionGroupApi;

@@ -101,6 +101,7 @@ export default function OptionValuesPanel({ groupId }: Props) {
       <OptionValuesToolbar
         allChecked={allChecked}
         someChecked={someChecked}
+        groupId={groupId}
         selectedCount={selectedIds.length}
         onToggleAll={toggleSelectAll}
         onBulkEnable={() => handleBulkAvailability(true)}

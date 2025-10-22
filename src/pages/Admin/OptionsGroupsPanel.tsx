@@ -298,7 +298,7 @@ export default function OptionGroupsPanel({ onSelect, selectedId }: Props) {
         {!editingId && (
           <div className="w-full">
             <h3 className="text-white font-ArialRegular mb-1 text-sm">
-              Select a category{" "}
+              Do you want to import the options created from a category?
               <span className="text-xs text-gray-400">(only one)</span>
             </h3>
             <Dropdown

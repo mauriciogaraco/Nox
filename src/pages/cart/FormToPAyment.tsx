@@ -76,7 +76,7 @@ export const FormToPAyment = ({
 
             <FormField
               label="Company"
-              placeholder="Company (required for business address)"
+              placeholder="Company"
               register={register}
               name="company"
               errors={errors}
@@ -148,9 +148,13 @@ export const FormToPAyment = ({
                   }}
                   render={({ field }) => (
                     <IMaskInput
-                      {...field}
                       mask="+1 (000) 000-0000"
                       definitions={{ 0: /[0-9]/ }}
+                      inputRef={field.ref} // <-- RHF necesita un ref con focus()
+                      value={field.value ?? ""} // <-- controlado
+                      onAccept={(val) => field.onChange(val)}
+                      onBlur={field.onBlur}
+                      name={field.name}
                       className="w-full p-2 border rounded-md text-sm"
                       placeholder="+1 (555) 123-4567"
                     />

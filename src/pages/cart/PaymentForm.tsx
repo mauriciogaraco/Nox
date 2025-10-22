@@ -52,7 +52,9 @@ const PaymentForm: React.FC = () => {
     handleSubmit,
     control,
     formState: { errors },
-  } = useForm<CheckoutFormValues>();
+  } = useForm<CheckoutFormValues>({
+    shouldFocusError: false, // evita que RHF intente .focus() en componentes sin focus nativo
+  });
   const userAuth = useSelector((state: RootState) => state.auth.user);
   // --- SELECTORES ---
   const orderState = useSelector((s: RootState) => s.orders);
@@ -71,7 +73,8 @@ const PaymentForm: React.FC = () => {
       ? tip / subTotal
       : 0; // fallback derivado
 
-  const predefined = [18, 20, 25] as const;
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const predefined = [0, 15, 18] as const;
   const currentPctInt = Math.round((tipPercent || 0) * 100);
   const currentPctStr = String(currentPctInt);
   const isPredefined = predefined.map(String).includes(currentPctStr);
@@ -79,20 +82,19 @@ const PaymentForm: React.FC = () => {
   // ➜ flag para forzar modo Custom en UI
   const [customMode, setCustomMode] = useState(!isPredefined);
 
-  // Solo necesitamos estado local para el texto del input cuando sea Custom
   const [customTip, setCustomTip] = useState(
-    isPredefined ? "" : currentPctStr || ""
+    isPredefined ? currentPctStr || "15" : currentPctStr || "15"
   );
 
   // Si cambia tipPercent desde Redux, sincroniza el input de Custom
   useEffect(() => {
     const pct = Math.round((tipPercent || 0) * 100);
     if (!predefined.map(String).includes(String(pct))) {
-      setCustomTip(String(pct || ""));
+      setCustomTip(String(pct || "15"));
     } else {
-      setCustomTip("");
+      setCustomTip(String(pct || "15"));
     }
-  }, [tipPercent]);
+  }, [predefined, tipPercent]);
 
   const handleTipSelection = (value: string) => {
     if (value === "Custom") {
@@ -258,9 +260,11 @@ const PaymentForm: React.FC = () => {
 
                 {/* Tip selector */}
                 <div className="mb-4 flex flex-wrap">
-                  {["18", "20", "25", "Custom"].map((t) => {
+                  {["0", "15", "18", "Custom"].map((t) => {
                     const selected =
-                      t === "Custom" ? customMode : currentPctStr === t;
+                      t === "Custom"
+                        ? customMode
+                        : currentPctStr === t && !customMode;
                     return (
                       <button
                         key={t}
@@ -311,7 +315,9 @@ const PaymentForm: React.FC = () => {
                 <button
                   type="submit"
                   disabled={!stripe || isLoading || isProcessing}
-                  className="w-full py-2 bg-mustard-yellow-400 text-black-night-950 rounded font-ArialBold disabled:opacity-50"
+                  className="w-full py-2 bg-mustard-yellow-400 text-black-night-950 
+    rounded font-ArialBold 
+    disabled:bg-gray-400 disabled:text-gray-800 disabled:cursor-not-allowed"
                 >
                   {isLoading || isProcessing ? "Processing..." : "Place Order"}
                 </button>
