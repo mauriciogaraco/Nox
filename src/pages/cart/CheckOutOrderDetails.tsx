@@ -7,7 +7,7 @@ import { FaMapMarkerAlt, FaStore } from "react-icons/fa";
 import { MdAccessTime } from "react-icons/md";
 
 import { Controller } from "react-hook-form";
-import { CheckoutFormValues } from "./PaymentForm";
+import { CheckoutFormValues } from "@/types/system";
 
 export const CheckOutOrderDetails: React.FC = () => {
   const addressState = useSelector((s: RootState) => s.address);
