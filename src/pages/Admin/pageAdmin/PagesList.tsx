@@ -12,7 +12,7 @@ import { EmptyData } from "@/components/atoms/EmptyData";
 import ConfirmDialog from "@/components/atoms/admin/ConfirmModal";
 import { toast } from "@/hooks/use-toast";
 
-const ITEMS_PER_PAGE = 5;
+const ITEMS_PER_PAGE = 20;
 
 export default function PagesList() {
   const [search, setSearch] = useState("");

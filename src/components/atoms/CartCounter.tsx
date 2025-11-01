@@ -78,10 +78,6 @@ const CartCounter = ({ onQuantityChange }: cartCounterProps) => {
     setInputValue(value.toString());
   };
 
-  const resetvalue = () => {
-    setCount(1);
-    setInputValue("1");
-  };
   return (
     <div className="flex flex-row w-full items-center justify-between my-8">
       <div className="">
@@ -89,13 +85,6 @@ const CartCounter = ({ onQuantityChange }: cartCounterProps) => {
           {" "}
           How Many ?
         </h3>
-        <button
-          type="button"
-          onClick={resetvalue}
-          className="text-sapphire-600 font-ArialRegular text-lg"
-        >
-          Clear Section
-        </button>
       </div>
       <div className="flex items-center space-x-4">
         {/* Botón de decremento */}

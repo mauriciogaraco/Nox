@@ -50,11 +50,12 @@ export const CategorySection: React.FC<Props> = ({ id, cat, onItemClick }) => {
   return (
     <motion.div
       id={id}
-      className="scroll-mt-[120px] flex flex-col items-center"
-      initial={{ opacity: 0, y: 50 }}
+      className="scroll-mt-[120px] flex flex-col 
+      items-center will-change-transform"
+      initial={{ opacity: 1, y: 12 }}
       whileInView={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.6, ease: "easeOut" }}
-      viewport={{ once: true, amount: 0.2 }}
+      viewport={{ once: true, amount: 0, margin: "-120px 0px -10% 0px" }}
     >
       <div className="relative w-full pl-12 pr-12 px-4 py-1 md:py-4 bg-[#3f51b5] rounded-md shadow-lg flex flex-col md:flex-row items-center justify-between md:gap-4">
         {leftStars.map((star, i) => (
@@ -67,10 +68,10 @@ export const CategorySection: React.FC<Props> = ({ id, cat, onItemClick }) => {
 
         <motion.div
           className="md:border-r-2 border-white pr-6 md:pr-10 text-center"
-          initial={{ opacity: 0, scale: 0.8 }}
+          initial={{ opacity: 1, scale: 0.98 }}
           whileInView={{ opacity: 1, scale: 1 }}
           transition={{ duration: 0.5, ease: "easeOut" }}
-          viewport={{ once: true, amount: 0.2 }}
+          viewport={{ once: true, amount: 0, margin: "-120px 0px -10% 0px" }}
         >
           <h2 className="text-2xl md:text-3xl lg:text-4xl font-ArialBold text-mustard-yellow-400">
             {cat.category}
@@ -81,11 +82,15 @@ export const CategorySection: React.FC<Props> = ({ id, cat, onItemClick }) => {
           {cat.shortDescription && (
             <motion.p
               className="text-base md:text-lg lg:text-xl font-ArialBold text-white"
-              initial={{ opacity: 0, y: 20 }}
+              initial={{ opacity: 1, y: 8 }}
               style={{ textShadow: "2px 2px 4px rgba(0, 0, 0, 0.5)" }}
               whileInView={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.5, ease: "easeOut", delay: 0.2 }}
-              viewport={{ once: true, amount: 0.2 }}
+              viewport={{
+                once: true,
+                amount: 0,
+                margin: "-120px 0px -10% 0px",
+              }}
             >
               {cat.shortDescription}
             </motion.p>
@@ -93,11 +98,15 @@ export const CategorySection: React.FC<Props> = ({ id, cat, onItemClick }) => {
           {cat.longDescription && (
             <motion.p
               className="text-xs md:text-sm lg:text-base font-ArialRegular text-white mt-1"
-              initial={{ opacity: 0, y: 20 }}
+              initial={{ opacity: 1, y: 8 }}
               style={{ textShadow: "2px 2px 4px rgba(0, 0, 0, 0.5)" }}
               whileInView={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.5, ease: "easeOut", delay: 0.3 }}
-              viewport={{ once: true, amount: 0.2 }}
+              viewport={{
+                once: true,
+                amount: 0,
+                margin: "-120px 0px -10% 0px",
+              }}
             >
               {cat.longDescription}
             </motion.p>
@@ -114,19 +123,20 @@ export const CategorySection: React.FC<Props> = ({ id, cat, onItemClick }) => {
       </div>
 
       <motion.div
-        className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 my-8 gap-6 justify-items-center"
-        initial={{ opacity: 0 }}
-        whileInView={{ opacity: 1 }}
+        className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3
+         my-8 gap-6 justify-items-center will-change-transform"
+        initial={{ opacity: 1, y: 8 }}
+        whileInView={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.6, ease: "easeOut", delay: 0.3 }}
-        viewport={{ once: true, amount: 0.2 }}
+        viewport={{ once: true, amount: 0, margin: "-120px 0px -10% 0px" }}
       >
         {cat.items.map((product) => (
           <motion.div
             key={product.id}
-            initial={{ opacity: 0, scale: 0.8 }}
+            initial={{ opacity: 1, scale: 0.98 }}
             whileInView={{ opacity: 1, scale: 1 }}
             transition={{ duration: 0.5, ease: "easeOut" }}
-            viewport={{ once: true, amount: 0.2 }}
+            viewport={{ once: true, amount: 0, margin: "-120px 0px -10% 0px" }}
           >
             <DessertCard
               name={product.name}

@@ -69,7 +69,7 @@ const Menu = () => {
   };
 
   const handleItemClick = (category: string, productId: string) => {
-    navigate(`/products/${category}/${productId}`);
+    navigate(`/products/${slugify(category)}/${productId}`);
   };
 
   if (isLoading) return <LoadingWithGlow />;
@@ -86,12 +86,7 @@ const Menu = () => {
       />
     );
 
-  const tabs = sectionIds.map((id) => ({
-    id,
-    // si quieres mostrar el nombre original en tabs, usa sections[i] aquí:
-    label: id,
-  }));
-console.log(tabs);
+  const tabs = sectionIds.map((id, i) => ({ id, label: sections[i] }));
   return (
     <div className="menu-wrapper">
       <Slider />

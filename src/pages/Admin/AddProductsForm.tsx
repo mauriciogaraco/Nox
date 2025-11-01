@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 /* eslint-disable @typescript-eslint/ban-ts-comment */
 import {
   Select,
@@ -23,6 +24,7 @@ import { useGetImagesQuery } from "@/store/features/api/uploadApi";
 import { InputNumber } from "@/components/ui/InputNumber";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
+import { FormFieldAdmin } from "@/components/ui/formFieldAdmin";
 
 // Definición de la interfaz para un producto.
 export interface Product {
@@ -33,17 +35,28 @@ export interface Product {
   price: number;
   salePrice?: number;
   isCustomizable: boolean;
-  //@ts-ignore
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   options?: any; // Array de ProductOption serializado
   specifications?: string;
   category: string;
   imageLeft?: { url: string; blurHash: string };
   description?: string;
   type: "Seasonal" | "Regular" | "Limited";
+  sortOrder?: number;
   packMaxItems?: number; // máximo de ítems que puede contener el pack (opcional)
 }
-
+export interface ProductSend {
+  name: string;
+  description: string;
+  price: number;
+  salePrice?: number;
+  packMaxItems?: number;
+  options: unknown;
+  category: string;
+  imageLeftUrl: string;
+  isOptionItem?: boolean;
+  packOptionSurcharge?: number;
+  sortOrder?: number;
+}
 interface AddProductsFormProps {
   onClose: () => void;
   onSave: (product: Product) => void;
@@ -62,18 +75,7 @@ export default function AddProductsForm({
     watch,
     reset,
     formState: { errors },
-  } = useForm<{
-    name: string;
-    description: string;
-    price: number;
-    salePrice?: number;
-    packMaxItems?: number;
-    options: unknown;
-    category: string;
-    imageLeftUrl: string;
-    isOptionItem?: boolean;
-    packOptionSurcharge?: number;
-  }>({
+  } = useForm<ProductSend>({
     defaultValues: {
       name: product?.name ?? "",
       description: product?.description ?? "",
@@ -88,6 +90,7 @@ export default function AddProductsForm({
       isOptionItem: product?.isOptionItem ?? false,
       packOptionSurcharge: product?.packOptionSurcharge ?? 0,
       packMaxItems: product?.packMaxItems ?? undefined,
+      sortOrder: product?.sortOrder ?? 0,
     },
   });
 
@@ -143,6 +146,7 @@ export default function AddProductsForm({
         isOptionItem: product.isOptionItem || false,
         packOptionSurcharge: product.packOptionSurcharge || 0,
         packMaxItems: product.packMaxItems ?? undefined,
+        sortOrder: product.sortOrder || 0,
       });
     } else {
       reset({
@@ -167,6 +171,7 @@ export default function AddProductsForm({
     isOptionItem?: boolean;
     packOptionSurcharge?: number;
     packMaxItems?: number;
+    sortOrder?: number;
   }) => {
     if (product?.id) {
       try {
@@ -203,7 +208,8 @@ export default function AddProductsForm({
           className:
             "bg-white text-gray-800 border border-gray-200 shadow-lg rounded-lg p-4",
           title: "❌ Error",
-          description: err.message || "error to create product",
+          description:
+            err.message || err.data.message || "error to create product",
         });
       }
     }
@@ -221,28 +227,14 @@ export default function AddProductsForm({
         </div>
 
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-2">
-          {/* Name */}
-          <div>
-            <label
-              htmlFor="name"
-              className="block text-sm mb-1 font-ArialRegular"
-            >
-              Name
-            </label>
-            <Input
-              {...register("name", { required: "Name is Requiered" })}
-              id="name"
-              type="text"
-              placeholder="Product name"
-              className="w-full bg-transparent border border-sapphire-200 rounded-md p-2 text-white"
-            />
-
-            {errors.name && (
-              <span className="text-sm text-red-400 font-ArialRegular">
-                {errors.name.message}
-              </span>
-            )}
-          </div>
+          <FormFieldAdmin
+            label="Name"
+            placeholder="Product name"
+            register={register}
+            name="name"
+            errors={errors}
+            required
+          />
 
           <div className="flex flex-row w-full space-x-2">
             <div className="w-1/2">
@@ -317,6 +309,7 @@ export default function AddProductsForm({
           </div>
 
           {/* Specifications */}
+
           <div>
             <label
               htmlFor="description"
@@ -502,6 +495,32 @@ export default function AddProductsForm({
               <p className="text-sm text-red-400 mt-1">
                 {errors.category.message}
               </p>
+            )}
+          </div>
+          <div className="mt-2">
+            <label className="block text-sm mb-1 font-ArialRegular">
+              Sort Order (optional)
+            </label>
+            <Controller
+              control={control}
+              name="sortOrder"
+              rules={{
+                min: { value: 0, message: "Must be ≥ 0" },
+              }}
+              render={({ field }) => (
+                <InputNumber
+                  variant="integer"
+                  value={field.value ?? 0}
+                  onChange={(val) => field.onChange(val)}
+                  placeholder="0.00"
+                  className="w-full border p-2 border-sapphire-200 rounded-md text-white"
+                />
+              )}
+            />
+            {errors.packOptionSurcharge && (
+              <span className="text-sm text-red-400 font-ArialRegular">
+                {errors.sortOrder.message}
+              </span>
             )}
           </div>
 

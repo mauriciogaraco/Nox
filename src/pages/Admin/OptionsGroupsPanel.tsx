@@ -1,5 +1,4 @@
 /* eslint-disable @typescript-eslint/ban-ts-comment */
-"use client";
 
 import React, { useState, useEffect } from "react";
 import { PlusIcon } from "lucide-react";
@@ -22,6 +21,7 @@ import { useGetCategoriesAvailableQuery } from "@/store/features/api/categoriesA
 import { Dropdown } from "@/components/atoms/DropDown";
 import { apiSlice } from "@/store/features/api/apiSlice";
 import { useDispatch } from "react-redux";
+import { Controller, useForm } from "react-hook-form";
 
 export interface OptionGroup {
   showImages?: boolean;
@@ -33,6 +33,16 @@ export interface OptionGroup {
   categoryId?: string;
   optionGroupIdToClone?: string;
 }
+type FormValues = {
+  name: string;
+  selectionTitle?: string;
+  required: boolean;
+  showImages: boolean;
+  minSelectable: number;
+  maxSelectable: number;
+  categoryId: string | null;
+  optionGroupIdToClone: string | null;
+};
 
 interface Props {
   onSelect: (group: OptionGroup) => void;
@@ -48,114 +58,122 @@ export default function OptionGroupsPanel({ onSelect, selectedId }: Props) {
   const [deleteGroup, { isLoading: isDeleting }] =
     useDeleteOptionGroupMutation();
 
-  // — Nuevo grupo —
-  const [newName, setNewName] = useState("");
-  const [newRequired, setNewRequired] = useState(true);
-  const [selectedCategory, setSelectedCategory] = useState(null);
-  const [selectedOptionGroup, setSelectedOptionGroup] = useState(null);
-
   const { data: categories = [] } = useGetCategoriesAvailableQuery();
   const { data: optionsData = [] } = useGetOptionGroupsQuery();
 
-  const [newMin, setNewMin] = useState(2);
-  const [newMax, setNewMax] = useState(3);
-  // Estado para el modal
   const [groupToDelete, setGroupToDelete] = useState<OptionGroup | null>(null);
-  // — Edición de grupo —
-  const [editingId, setEditingId] = useState<string | null>(null);
-  const [editingName, setEditingName] = useState("");
-  const [editingRequired, setEditingRequired] = useState(true);
-  const [editingMin, setEditingMin] = useState(2);
-  const [editingMax, setEditingMax] = useState(3);
-  const [newShowImages, setNewShowImages] = useState(true); // ➕ para crear
-  const [editingShowImages, setEditingShowImages] = useState(true); // ➕ para editar
 
+  const [editingId, setEditingId] = useState<string | null>(null);
+
+  const {
+    control,
+    register,
+    handleSubmit,
+    reset,
+    setValue,
+    watch,
+    formState: { isDirty, isSubmitting },
+  } = useForm<FormValues>({
+    defaultValues: {
+      name: "",
+      selectionTitle: "",
+      required: true,
+      showImages: false,
+      minSelectable: 2,
+      maxSelectable: 3,
+      categoryId: null,
+      optionGroupIdToClone: null,
+    },
+    mode: "onChange",
+  });
+  const nameValue = watch("name")?.trim() || "";
   const dispatch = useDispatch();
-  // Cuando abrimos edición, precargamos el form
   useEffect(() => {
     if (!editingId) return;
     const g = groups.find((x) => x.id === editingId);
     if (g) {
-      setEditingName(g.name);
-      setEditingRequired(g.required);
-      setEditingMin(g.minSelectable);
-      setNewShowImages(false);
-      setEditingMax(g.maxSelectable);
-      setEditingShowImages(g.showImages ?? false); // ➕ nuevo estado
-    }
-  }, [editingId, groups]);
-
-  const onAdd = async () => {
-    if (!newName.trim()) return;
-    try {
-      await createGroup({
-        name: newName,
-        required: newRequired,
-        showImages: newShowImages, // ➕ nuevo campo
-        minSelectable: newMin,
-        maxSelectable: newMax,
-        categoryId: selectedCategory?.id ?? null,
-        optionGroupIdToClone: selectedOptionGroup?.id ?? null,
-      }).unwrap();
-      setNewName("");
-      setNewRequired(true);
-      setNewMin(2);
-      setNewMax(3);
-      setSelectedCategory(null);
-      setSelectedOptionGroup(null);
-      setNewShowImages(false);
-      toast({
-        className: "border-l-4 border-green-500",
-        title: "✅ Success",
-        description: "Your option have been created succesfully",
-      });
-    } catch (err) {
-      toast({
-        className: "border-l-4 border-red-500",
-        title: "❌ Option failed",
-        description: err.data.message || "Was an error to create an option",
+      reset({
+        name: g.name,
+        selectionTitle: g.selectionTitle ?? "",
+        required: g.required,
+        minSelectable: g.minSelectable,
+        maxSelectable: g.maxSelectable,
+        showImages: g.showImages ?? false,
+        categoryId: null,
+        optionGroupIdToClone: null,
       });
     }
-  };
+  }, [editingId, groups, reset]);
 
-  const onSaveEdit = async () => {
-    if (!editingId || !editingName.trim()) return;
-
+  const onSubmit = async (values: FormValues) => {
     try {
-      await updateGroup({
-        //@ts-ignore
-        groupId: editingId,
-        name: editingName,
-        required: editingRequired,
-        minSelectable: editingMin,
-        showImages: editingShowImages, // ➕ nuevo campo
-        maxSelectable: editingMax,
-      }).unwrap();
-      dispatch(
-        apiSlice.util.invalidateTags([
-          { type: "OptionGroup", id: editingId },
-          { type: "OptionValue", id: `LIST-${editingId}` },
-          { type: "OptionValue", id: "LIST" },
-        ])
-      );
-      setEditingId(null);
-      toast({
-        className: "border-l-4 border-green-500",
-        title: "✅ Success",
-        description: "Your option have been edited succesfully",
-      });
+      if (editingId) {
+        await updateGroup({
+          // @ts-ignore
+          groupId: editingId,
+          name: values.name.trim(),
+          required: values.required,
+          minSelectable: values.minSelectable,
+          maxSelectable: values.maxSelectable,
+          showImages: values.showImages,
+          selectionTitle: values.selectionTitle?.trim() || "",
+        }).unwrap();
+
+        dispatch(
+          apiSlice.util.invalidateTags([
+            { type: "OptionGroup", id: editingId },
+            { type: "OptionValue", id: `LIST-${editingId}` },
+            { type: "OptionValue", id: "LIST" },
+          ])
+        );
+
+        setEditingId(null);
+        toast({
+          className: "border-l-4 border-green-500",
+          title: "✅ Success",
+          description: "Your option have been edited succesfully",
+        });
+      } else {
+        await createGroup({
+          name: values.name.trim(),
+          selectionTitle: values.selectionTitle?.trim() || "",
+          required: values.required,
+          showImages: values.showImages,
+          minSelectable: values.minSelectable,
+          maxSelectable: values.maxSelectable,
+          categoryId: values.categoryId,
+          optionGroupIdToClone: values.optionGroupIdToClone,
+        }).unwrap();
+
+        reset(); // limpia el form a defaultValues
+        toast({
+          className: "border-l-4 border-green-500",
+          title: "✅ Success",
+          description: "Your option have been created succesfully",
+        });
+      }
     } catch (err) {
       toast({
         className: "border-l-4 border-red-500",
         title: "❌ Error",
-        description: err.data.message || "Was an error to edit an option",
+        description:
+          err?.data?.message ||
+          (editingId
+            ? "Was an error to edit an option"
+            : "Was an error to create an option"),
       });
     }
   };
+
   // Handlers
   const handleTriggerDelete = (g: OptionGroup) => {
     setGroupToDelete(g);
   };
+  const saving = isSubmitting || isCreateing || isUpdating;
+  const isCreateMode = !editingId;
+  const disableBtn = isCreateMode
+    ? nameValue.length === 0 || saving
+    : !isDirty || saving;
 
   const handleConfirmDelete = async () => {
     if (!groupToDelete) return;
@@ -189,11 +207,7 @@ export default function OptionGroupsPanel({ onSelect, selectedId }: Props) {
   };
   const resetForm = () => {
     setEditingId(null);
-    setNewName("");
-
-    setNewRequired(true);
-    setNewMin(2);
-    setNewMax(3);
+    reset();
   };
   const categoryOptions = categories.map((cat) => ({
     id: cat.id,
@@ -285,16 +299,28 @@ export default function OptionGroupsPanel({ onSelect, selectedId }: Props) {
         title={`Delete "${groupToDelete?.name}"?`}
         description="This action cannot be undone."
       />
-      <div className="mt-4 space-y-2">
-        <Input
-          placeholder={editingId ? "Edit group name" : "New group name"}
-          value={editingId ? editingName : newName}
-          onChange={(e) =>
-            editingId
-              ? setEditingName(e.target.value)
-              : setNewName(e.target.value)
-          }
-        />
+      <form onSubmit={handleSubmit(onSubmit)} className="mt-4 space-y-2">
+        <div>
+          <h3 className="text-white font-ArialRegular mb-1 text-sm">
+            Group name
+          </h3>
+          <Input
+            placeholder={editingId ? "Edit group name" : "New group name"}
+            {...register("name", { required: true })}
+          />
+        </div>
+
+        <div>
+          <h3 className="text-white font-ArialRegular mb-1 text-sm">
+            Selection title (Optional).This would only be the title used to
+            select options in the product details.
+          </h3>
+          <Input
+            placeholder={"Selection title"}
+            {...register("selectionTitle")}
+          />
+        </div>
+
         {!editingId && (
           <div className="w-full">
             <h3 className="text-white font-ArialRegular mb-1 text-sm">
@@ -302,14 +328,22 @@ export default function OptionGroupsPanel({ onSelect, selectedId }: Props) {
               <span className="text-xs text-gray-400">(only one)</span>
             </h3>
             <Dropdown
-              label={selectedCategory?.label || "Choose category"}
+              label={
+                categoryOptions.find((o) => o.id === watch("categoryId"))
+                  ?.label || "Choose category"
+              }
               options={categoryOptions.map((opt) => opt.label)}
               onSelect={(label) => {
-                const selected = categoryOptions.find(
-                  (opt) => opt.label === label
-                );
-                setSelectedCategory(selected);
-                setSelectedOptionGroup(null);
+                const selected =
+                  categoryOptions.find((opt) => opt.label === label) || null;
+                setValue("categoryId", selected?.id ?? null, {
+                  shouldDirty: true,
+                  shouldValidate: true,
+                });
+                setValue("optionGroupIdToClone", null, {
+                  shouldDirty: true,
+                  shouldValidate: true,
+                });
               }}
               styles="rounded-md px-3 py-1 text-base"
               borderColor="border border-sapphire-80"
@@ -325,14 +359,22 @@ export default function OptionGroupsPanel({ onSelect, selectedId }: Props) {
             </h3>
 
             <Dropdown
-              label={selectedOptionGroup?.label || "Choose options"}
+              label={
+                optionsDrops.find((o) => o.id === watch("optionGroupIdToClone"))
+                  ?.label || "Choose options"
+              }
               options={optionsDrops.map((opt) => opt.label)}
               onSelect={(label) => {
-                const selected = optionsDrops.find(
-                  (opt) => opt.label === label
-                );
-                setSelectedOptionGroup(selected);
-                setSelectedCategory(null); // ❗Limpiar la otra selección
+                const selected =
+                  optionsDrops.find((opt) => opt.label === label) || null;
+                setValue("optionGroupIdToClone", selected?.id ?? null, {
+                  shouldDirty: true,
+                  shouldValidate: true,
+                });
+                setValue("categoryId", null, {
+                  shouldDirty: true,
+                  shouldValidate: true,
+                });
               }}
               styles="rounded-md px-3 py-1 text-base"
               borderColor="border border-sapphire-80"
@@ -341,23 +383,31 @@ export default function OptionGroupsPanel({ onSelect, selectedId }: Props) {
           </div>
         )}
         <div className="flex items-center space-x-2">
-          <Switch
-            className="!bg-gray-800 data-[state=checked]:!bg-sapphire-600"
-            checked={editingId ? editingRequired : newRequired}
-            onCheckedChange={(v) =>
-              editingId ? setEditingRequired(v) : setNewRequired(v)
-            }
+          <Controller
+            name="required"
+            control={control}
+            render={({ field }) => (
+              <Switch
+                className="!bg-gray-800 data-[state=checked]:!bg-sapphire-600"
+                checked={!!field.value}
+                onCheckedChange={field.onChange}
+              />
+            )}
           />
           <span className="text-sm">Required?</span>
         </div>
 
         <div className="flex items-center space-x-2">
-          <Switch
-            className="!bg-gray-800 data-[state=checked]:!bg-sapphire-600"
-            checked={editingId ? editingShowImages : newShowImages}
-            onCheckedChange={(v) =>
-              editingId ? setEditingShowImages(v) : setNewShowImages(v)
-            }
+          <Controller
+            name="showImages"
+            control={control}
+            render={({ field }) => (
+              <Switch
+                className="!bg-gray-800 data-[state=checked]:!bg-sapphire-600"
+                checked={!!field.value}
+                onCheckedChange={field.onChange}
+              />
+            )}
           />
           <span className="text-sm">
             Show images in this option (visual only)
@@ -372,9 +422,12 @@ export default function OptionGroupsPanel({ onSelect, selectedId }: Props) {
             <InputNumber
               variant="integer"
               placeholder="Min"
-              value={editingId ? editingMin : newMin}
+              value={watch("minSelectable")}
               onChange={(val) =>
-                editingId ? setEditingMin(Number(val)) : setNewMin(Number(val))
+                setValue("minSelectable", Number(val) || 0, {
+                  shouldDirty: true,
+                  shouldValidate: true,
+                })
               }
             />
           </div>
@@ -385,19 +438,20 @@ export default function OptionGroupsPanel({ onSelect, selectedId }: Props) {
             <InputNumber
               variant="integer"
               placeholder="Max"
-              value={editingId ? editingMax : newMax}
+              value={watch("maxSelectable")}
               onChange={(val) =>
-                editingId ? setEditingMax(Number(val)) : setNewMax(Number(val))
+                setValue("maxSelectable", Number(val) || 0, {
+                  shouldDirty: true,
+                  shouldValidate: true,
+                })
               }
             />
           </div>
         </div>
 
         <Button
-          onClick={editingId ? onSaveEdit : onAdd}
-          disabled={
-            (editingId ? editingName.trim() : newName.trim()).length === 0
-          }
+          type="submit"
+          disabled={disableBtn}
           className="flex items-center justify-center w-full"
         >
           <PlusIcon className="h-4 w-4 mr-1" />
@@ -409,7 +463,7 @@ export default function OptionGroupsPanel({ onSelect, selectedId }: Props) {
             ? "Loading"
             : "Add Group"}
         </Button>
-      </div>
+      </form>
     </div>
   );
 }

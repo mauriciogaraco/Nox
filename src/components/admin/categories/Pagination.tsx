@@ -20,7 +20,9 @@ export function Pagination({
   return (
     <div className="flex justify-between items-center mt-4 text-sm text-gray-400">
       <span>
-        {totalItems > 0 ? `${startIndex + 1}-${endIndex} items` : "No items"}
+        {totalItems > 0
+          ? `${startIndex}-${endIndex} of ${totalItems} items`
+          : "No items"}
       </span>
       <div className="flex items-center gap-2">
         <button

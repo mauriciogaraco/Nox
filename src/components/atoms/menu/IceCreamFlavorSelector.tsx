@@ -11,23 +11,20 @@ export type FlavorOption = {
 };
 
 type IceCreamFlavorSelectorProps = {
-  /** Título para mostrar arriba (ej: "Select (1) Flavor") */
   label: string;
-  /** Lista de sabores permitidos */
   options: FlavorOption[];
-  /** ID del sabor actualmente seleccionado */
   selectedId: string;
-  /** Callback que recibe el id del sabor al hacer click */
   onSelect: (valueId: string) => void;
+  showImages?: boolean;
 };
 
 const IceCreamFlavorSelector: React.FC<IceCreamFlavorSelectorProps> = ({
   label,
   options,
   selectedId,
+  showImages = true,
   onSelect,
 }) => {
-  console.log("opt: " + options[0].description);
   return (
     <div className="md:p-4">
       <h2 className="text-2xl font-bold mb-6 text-sapphire-950">{label}</h2>
@@ -39,17 +36,25 @@ const IceCreamFlavorSelector: React.FC<IceCreamFlavorSelectorProps> = ({
               key={flavor.id}
               className="flex flex-row items-center text-sapphire-950 md:flex-col md:items-center"
             >
-              <div className="w-36 h-32 md:w-56 md:h-56 overflow-hidden">
-                <img
-                  src={flavor.imageUrl?.length ? flavor.imageUrl : ImageEmpty}
-                  alt={flavor.name}
-                  className="object-cover w-full h-full"
-                />
-              </div>
+              {showImages && (
+                <div className="w-36 h-32 md:w-56 md:h-56 overflow-hidden">
+                  <img
+                    src={flavor.imageUrl?.length ? flavor.imageUrl : ImageEmpty}
+                    alt={flavor.name}
+                    className="object-cover w-full h-full"
+                  />
+                </div>
+              )}
+
               <div className="mt-4 text-center w-36 md:w-56 md:h-24">
                 <h3 className="text-lg md:text-center font-semibold">
                   {flavor.name}
                 </h3>
+                {flavor?.extraPrice && flavor.extraPrice > 0 ? (
+                  <p className="text-sm text-gray-600">
+                    +${flavor.extraPrice.toFixed(2)}
+                  </p>
+                ) : null}
                 {flavor.description && (
                   <p className="text-xs text-wrap md:text-center text-gray-600">
                     {flavor.description}

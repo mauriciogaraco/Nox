@@ -1,7 +1,7 @@
 import { CategoriesTable } from "@/components/admin/categories/CategoriesTable";
 import { FiltersBar } from "@/components/admin/categories/FiltersBar";
 import { Pagination } from "@/components/admin/categories/Pagination";
-import { useCategoriesController } from "@/components/admin/categories/useCategoriesController";
+import { useCategoriesController } from "@/hooks/admin/useCategoriesController";
 import AddCategoryForm from "@/components/atoms/admin/AddCategoriesForm";
 
 import { DataError } from "@/components/atoms/DataError";

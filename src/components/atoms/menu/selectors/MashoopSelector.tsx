@@ -15,9 +15,10 @@ type MashoopSelectorProps = {
   minSelectable: number;
   maxSelectable: number;
   options: MashoopOption[];
+  label?: string;
+  showImages?: boolean;
   selectedCounts?: Record<string, number | string[]>;
   onChange: (counts: Record<string, number>) => void;
-  // 🆕 límites globales (packs)
   packMaxItems?: number; // p.ej. 12; si undefined => sin límite global
   otherGroupsMinRequired?: number; // suma de minSelectable de otros grupos (p.ej. 1 si desserts min=1)
   globalSelectedExcludingThis?: number; // total ya elegido en otros grupos
@@ -29,9 +30,11 @@ const MashoopSelector: React.FC<MashoopSelectorProps> = ({
   options,
   selectedCounts = {},
   onChange,
+  label,
   packMaxItems,
   otherGroupsMinRequired,
   globalSelectedExcludingThis,
+  showImages,
 }) => {
   const [counts, setCounts] = useState<Record<string, number>>(() => {
     const init: Record<string, number> = {};
@@ -99,8 +102,7 @@ const MashoopSelector: React.FC<MashoopSelectorProps> = ({
   return (
     <div className="p-4 mb-10">
       <h2 className="text-2xl font-bold mb-6 text-sapphire-950">
-        Select ({effectiveMax}) {groupName}{" "}
-        {/* 🆕 antes mostrabas maxSelectable */}
+        {label ? label : `Select (${effectiveMax}) ${groupName}`}
       </h2>
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {options.map((opt) => (
@@ -108,13 +110,16 @@ const MashoopSelector: React.FC<MashoopSelectorProps> = ({
             key={opt.id}
             className="flex flex-col text-sapphire-950 items-center p-4"
           >
-            <div className="w-56 h-56 overflow-hidden">
-              <img
-                src={opt.imageUrl?.length ? opt.imageUrl : ImageEmpty}
-                alt={opt.name}
-                className="object-cover w-full h-full"
-              />
-            </div>
+            {showImages && (
+              <div className="w-56 h-56 overflow-hidden">
+                <img
+                  src={opt.imageUrl?.length ? opt.imageUrl : ImageEmpty}
+                  alt={opt.name}
+                  className="object-cover w-full h-full"
+                />
+              </div>
+            )}
+
             <div className="mt-4 text-center w-56 h-24">
               <h3 className="text-lg font-semibold">{opt.name}</h3>
               {opt.description && (

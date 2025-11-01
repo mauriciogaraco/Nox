@@ -11,6 +11,28 @@ interface Menu {
     longDescription: string,
     items: Product[]
 }
+export type ProductsQueryArgs = {
+  page?: number;               // 1 por defecto
+  pageSize?: number;           // 10 por defecto
+  status?: 'all' | 'AVAILABLE' | 'DISABLED' | 'OUT_OF_STOCK';
+  categoryId?: string;
+  categoryName?: string;
+  q?: string;                  // búsqueda por nombre
+  type?: 'REGULAR' | 'SEASONAL';
+  sortBy?: 'name' | 'price' | 'createdAt' | 'salePrice' | 'sortOrder';
+  sortDir?: 'asc' | 'desc';
+};
+
+export type ProductsMeta = {
+  page: number;
+  pageSize: number;
+  total: number;
+  totalPages: number;
+  hasNextPage: boolean;
+  hasPrevPage: boolean;
+  sortBy: string | null;
+  sortDir: 'asc' | 'desc' | null;
+};
 export type ImportSummary = {
   ok: boolean;
   total: number;
@@ -23,17 +45,67 @@ export type ImportSummary = {
   dryRun?: boolean;
   error?: string;
 };
+export type GetProductsResponse =
+  | { meta: ProductsMeta; data: Product[] } // backend con paginación
+  | Product[];                              // fallback si aún devuelves array
+
+// --- Helper para querystring ---
+const buildParams = (args?: ProductsQueryArgs) => {
+  const p = new URLSearchParams();
+  const def = { page: 1, pageSize: 10, status: 'all' as const };
+  const a = { ...def, ...(args ?? {}) };
+  Object.entries(a).forEach(([k, v]) => {
+    if (v !== undefined && v !== null && v !== '') p.append(k, String(v));
+  });
+  const qs = p.toString();
+  return qs ? `?${qs}` : '';
+};
 
 export const productsApi = apiSlice.injectEndpoints({
   endpoints: (build) => ({
 
-    // 1. Obtener todos los productos
-    getProducts: build.query<Product[], void>({
-      query: () => ({ url: '/products', method: 'GET' }),
-      providesTags: (result = []) => [
-        { type: 'Product' as const, id: 'LIST' },
-        ...result.map(({ id }) => ({ type: 'Product' as const, id })),
-      ],
+getProducts: build.query<
+      { meta: ProductsMeta | null; data: Product[] },
+      ProductsQueryArgs | void
+    >({
+      query: (args) => ({
+        //@ts-ignore
+        url: `/products${buildParams(args)}`,
+        method: 'GET',
+      }),
+      // Soportar ambas respuestas: {meta,data} o []
+      transformResponse: (res: GetProductsResponse) => {
+        if (Array.isArray(res)) {
+          return {
+            meta: null,
+            data: res,
+          };
+        }
+        return res;
+      },
+      // Cache por *conjunto de parámetros* (muy importante)
+      serializeQueryArgs: ({ endpointName, queryArgs }) =>
+        `${endpointName}:${JSON.stringify(queryArgs ?? {})}`,
+      // Reemplazar (no concatenar) al cambiar de página/filtros
+      merge: (_currentCache, newRes) => newRes,
+      // Refetch cuando cambian args
+      forceRefetch({ currentArg, previousArg }) {
+        return JSON.stringify(currentArg) !== JSON.stringify(previousArg);
+      },
+      // Tags: una LIST + cada item; si hay meta, ata la LIST al hash de args
+      providesTags: (result, _error, args) => {
+        const items = result?.data ?? [];
+        const base = [{ type: 'Product' as const, id: 'LIST' }];
+        // opcional: si quieres invalidar por cada “lista parametrizada”
+        // base.push({ type: 'Product' as const, id: `LIST:${JSON.stringify(args ?? {})}` });
+
+        return [
+          ...base,
+          ...items.map((p) => ({ type: 'Product' as const, id: p.id })),
+        ];
+      },
+      // Afinar comportamiento de cache
+      keepUnusedDataFor: 60,            // 60s por página/filtro (ajusta a gusto)
     }),
 
     // 2. Obtener un producto por ID
@@ -81,7 +153,18 @@ export const productsApi = apiSlice.injectEndpoints({
       }),
       invalidatesTags: (_res, _err, { id }) => [{ type: 'Product' as const, id }],
     }),
-
+       updateProductSortOrder: build.mutation<Product, { id: string; newSortOrder: number }>({
+  query: ({ id, newSortOrder }) => ({
+    url: `/products/${id}/sort-order`,
+    method: 'PATCH',
+    body: { newSortOrder },
+  }),
+  // Invalida el item y el listado para recomponer el orden en UI
+  invalidatesTags: (_res, _err, { id }) => [
+    { type: 'Product' as const, id },
+    { type: 'Product' as const, id: 'LIST' }, // si usas una tag de lista
+  ],
+}),
     // 5. Borrar producto
     deleteProduct: build.mutation<{ success: boolean; id: string }, string>({
       query: (id) => ({
@@ -157,5 +240,6 @@ export const {
   useGetProductOptionsQuery,
   useGetProductSuggestionsQuery,
 useImportProductsFromCsvMutation, 
-  useGetMenuQuery
+  useGetMenuQuery,
+  useUpdateProductSortOrderMutation
 } = productsApi;

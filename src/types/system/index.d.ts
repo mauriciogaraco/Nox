@@ -27,7 +27,6 @@ export type CheckoutFormValues = {
   street: string;
 };
 
-  
   // src/types/system.ts
 
 // ——— Enums ———
@@ -85,10 +84,12 @@ export interface OptionGroup {
   OptionValue?: OptionValue[];
   categoryId?: string;
   optionGroupIdToClone?:string;
-  showImages?: boolean
+  showImages?: boolean;
+  selectionTitle?: string;
 }
 
 export interface OptionValue {
+  sortOrder: number;
   productRefId?: string | null;
   id: string;
   groupId: string;
@@ -128,6 +129,7 @@ export interface Product {
 }
 
 export interface ProductOption {
+  sortOrder: number;
   id: string;
   productId: string;
   groupId: string;
@@ -137,6 +139,7 @@ export interface ProductOption {
 }
 
 export interface ProductOptionValue {
+  sortOrder?: number;
   id: string;
   productOptionId: string;
   valueId: string;

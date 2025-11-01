@@ -81,6 +81,7 @@ export default function OptionValueForm({
               value={form.imageUrl}
               onChange={(e) => setForm({ ...form, imageUrl: e.target.value })}
             />
+
             <Button
               type="button"
               variant="outline"
@@ -94,7 +95,12 @@ export default function OptionValueForm({
 
         <Button
           onClick={onSubmit}
-          disabled={isBusy || form.name.trim().length === 0}
+          disabled={
+            isBusy ||
+            form.name.trim().length === 0 ||
+            form.description.trim().length === 0 ||
+            (showImages && form.imageUrl.trim().length === 0)
+          }
           className="flex items-center justify-center w-full"
         >
           {isBusy ? "Loading..." : isEditing ? "Save Value" : "Add Value"}

@@ -136,7 +136,7 @@ export default function CustomModal({ isOpen, setIsOpen, modalType }: Props) {
                           <div>
                             <p className="font-ArialBold text-md">{p.name}</p>
                             <p className="text-sm font-ArialRegular">
-                              ${p.price}
+                              ${p.price.toFixed(2)}
                             </p>
                             {p.options &&
                               p.options.map((ops) => (
@@ -145,7 +145,7 @@ export default function CustomModal({ isOpen, setIsOpen, modalType }: Props) {
                                   className="mt-1 text-gray-400"
                                 >
                                   <p className="text-xs font-semibold">
-                                    {ops.name} (${ops.extraPrice}){" "}
+                                    {ops.name} (${ops.extraPrice.toFixed(2)}){" "}
                                     {ops.quantity > 1 && `x${ops.quantity}`}
                                   </p>
                                 </div>

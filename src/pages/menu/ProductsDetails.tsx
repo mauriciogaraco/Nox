@@ -30,7 +30,7 @@ const ProductDetails: React.FC = () => {
   const [selectedOptions, setSelectedOptions] = useState<
     Record<string, string[]>
   >({});
-  const [selectedToppings, setSelectedToppings] = useState<ToppingOption[]>([]);
+
   const [totalPrice, setTotalPrice] = useState(0);
 
   const handleQuantityChange = (newQty: number) => {
@@ -45,22 +45,29 @@ const ProductDetails: React.FC = () => {
     return Number(((basePrice + totalExtras) * qty).toFixed(2));
   }
 
-  const handleRequiredChange = (
-    groupId: string,
-    valueId: string,
-    checked: boolean
-  ) => {
+  const handleSingleToggle = (groupId: string, valueId: string) => {
     setSelectedOptions((prev) => {
-      const prevGroup = prev[groupId] || [];
-      const nextGroup = checked
-        ? [...prevGroup, valueId]
-        : prevGroup.filter((id) => id !== valueId);
-      return { ...prev, [groupId]: nextGroup };
+      const prevGroup = prev[groupId] ?? [];
+      const current = prevGroup[0]; // single select => 0 o 1 elemento
+      // Si vuelves a hacer click en el mismo => desmarca (vacía)
+      if (current === valueId) {
+        return { ...prev, [groupId]: [] };
+      }
+      // Si es distinto => reemplaza
+      return { ...prev, [groupId]: [valueId] };
     });
   };
 
-  const handleToppingsChange = (selected: ToppingOption[]) => {
-    setSelectedToppings(selected);
+  const [toppingsByGroup, setToppingsByGroup] = useState<
+    Record<string, ToppingOption[]>
+  >({});
+  const allSelectedToppings = React.useMemo(
+    () => Object.values(toppingsByGroup).flat(),
+    [toppingsByGroup]
+  );
+
+  const handleToppingsChange = (groupId: string, selected: ToppingOption[]) => {
+    setToppingsByGroup((prev) => ({ ...prev, [groupId]: selected }));
   };
 
   useEffect(() => {
@@ -99,12 +106,12 @@ const ProductDetails: React.FC = () => {
       });
 
     // 2) Toppings (si cada topping es único, queda igual; si permites múltiples, aplica la misma técnica de "counts")
-    selectedToppings
+    allSelectedToppings
       .filter((t) => t.extraPrice > 0)
       .forEach((t) => extras.push(t.extraPrice));
 
     setTotalPrice(calculateTotalPrice(Number(base), quantity, extras));
-  }, [product, quantity, selectedOptions, selectedToppings]);
+  }, [product, quantity, selectedOptions, allSelectedToppings]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -137,7 +144,7 @@ const ProductDetails: React.FC = () => {
       });
 
     // 2) Toppings con groupName y quantity=1
-    const optionsToppings = selectedToppings.map((t) => ({
+    const optionsToppings = allSelectedToppings.map((t) => ({
       id: t.id,
       name: t.name,
       extraPrice: t.extraPrice,
@@ -179,6 +186,16 @@ const ProductDetails: React.FC = () => {
     () => (product ? product.options.filter((o) => o.group.required) : []),
     [product]
   );
+  // ✅ Ordena los grupos como vienen guardados en DB
+  const groupsSorted = React.useMemo(
+    () =>
+      product
+        ? [...product.options].sort(
+            (a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0)
+          )
+        : [],
+    [product]
+  );
 
   const requiredCounts = React.useMemo(() => {
     const m: Record<string, number> = {};
@@ -204,10 +221,6 @@ const ProductDetails: React.FC = () => {
     [requiredGroups, requiredCounts]
   );
 
-  // ✅ Regla de habilitación:
-  // - Si hay packMaxItems > 0 ⇒ exigir exactamente esa suma y cumplir mínimos & máximos por grupo
-  // - Si NO hay packMaxItems ⇒ exigir mínimos por grupo
-  console.log("product", product);
   const isAddDisabled = React.useMemo(() => {
     if (!product) return true;
     if (packMax > 0) {
@@ -266,7 +279,7 @@ const ProductDetails: React.FC = () => {
 
           <form onSubmit={handleSubmit} className="space-y-6">
             {/* Opciones requeridas */}
-            {product.options
+            {groupsSorted
               .filter((opt) => opt.group.required)
               .map((opt) => {
                 const {
@@ -274,37 +287,48 @@ const ProductDetails: React.FC = () => {
                   name,
                   minSelectable,
                   maxSelectable,
+                  selectionTitle,
                 } = opt.group;
-                const options = opt.group.OptionValue.map((val) => ({
-                  id: val.id,
-                  name: val.name,
-                  description: val.description, // si lo tienes
-                  extraPrice: val.extraPrice,
-                  imageUrl: val.imageUrl,
-                }));
+                const options = [...opt.group.OptionValue]
+                  .sort(
+                    (a, b) =>
+                      (a.sortOrder ?? 0) - (b.sortOrder ?? 0) ||
+                      a.name.localeCompare(b.name)
+                  )
+                  .map((val) => ({
+                    id: val.id,
+                    name: val.name,
+                    description: val.description, // si lo tienes
+                    extraPrice: val.extraPrice,
+                    imageUrl: val.imageUrl,
+                  }));
 
                 // Caso: un único sabor → usamos IceCreamFlavorSelector
                 if (maxSelectable === 1) {
                   const selectedId = selectedOptions[groupId]?.[0] ?? "";
                   return (
                     <IceCreamFlavorSelector
+                      showImages={opt.group.showImages}
                       key={groupId}
-                      label={`Select (${minSelectable}) ${name}`}
+                      label={
+                        selectionTitle || `Select (${minSelectable}) ${name}`
+                      }
                       //@ts-ignore
                       options={options}
                       selectedId={selectedId}
                       onSelect={(valueId) =>
-                        handleRequiredChange(groupId, valueId, true)
+                        handleSingleToggle(groupId, valueId)
                       }
                     />
                   );
                 }
 
-                // Caso: múltiples selecciones (mashoop, scoops ≥2) → MashoopSelector
                 return (
                   <MashoopSelector
                     key={groupId}
                     groupName={name}
+                    showImages={opt.group.showImages}
+                    label={opt.group.selectionTitle}
                     minSelectable={minSelectable}
                     maxSelectable={maxSelectable}
                     //@ts-ignore
@@ -325,8 +349,8 @@ const ProductDetails: React.FC = () => {
                     // 🆕 Reserva mínima de los demás grupos (suma de minSelectable SOLO de los otros grupos requeridos)
                     otherGroupsMinRequired={
                       product.packMaxItems
-                        ? product.options.reduce((sum, og) => {
-                            if (og.groupId === groupId) return sum;
+                        ? groupsSorted.reduce((sum, og) => {
+                            if (og.group.id === groupId) return sum;
                             return (
                               sum +
                               (og.group?.required ? og.group.minSelectable : 0)
@@ -346,14 +370,15 @@ const ProductDetails: React.FC = () => {
                 );
               })}
 
-            {/* Opciones opcionales (toppings) */}
-            {product.options
+            {/* Opciones no required (toppings) */}
+            {groupsSorted
               .filter((opt) => !opt.group.required)
               .map((opt) => (
                 <ToppinsSelector
                   key={opt.group.id}
-                  groupName={opt.group.name}
+                  groupName={opt.group?.selectionTitle || opt.group.name}
                   minSelectable={opt.group.minSelectable}
+                  groupId={opt.group.id}
                   maxSelectable={opt.group.maxSelectable}
                   options={opt.group.OptionValue.map((val) => ({
                     id: val.id,

@@ -11,12 +11,14 @@ export type ToppingOption = {
 
 type ToppinsSelectorProps = {
   groupName: string;
+  groupId: string;
   minSelectable: number;
   maxSelectable: number;
   showImages?: boolean;
   options: ToppingOption[];
   onToppingsChange: (
-    selectedToppings: ToppingOption[],
+    groupId: string,
+    selected: ToppingOption[],
     totalToppingsPrice: number
   ) => void;
 };
@@ -26,6 +28,7 @@ export const ToppinsSelector: React.FC<ToppinsSelectorProps> = ({
   maxSelectable,
   showImages,
   options,
+  groupId,
   onToppingsChange,
 }) => {
   const [selectedMap, setSelectedMap] = useState<Record<string, boolean>>({});
@@ -57,7 +60,7 @@ export const ToppinsSelector: React.FC<ToppinsSelectorProps> = ({
         (acc, t) => acc + t.extraPrice,
         0
       );
-      onToppingsChange(selectedArray, totalToppingsPrice);
+      onToppingsChange(groupId, selectedArray, totalToppingsPrice);
 
       return newState;
     });

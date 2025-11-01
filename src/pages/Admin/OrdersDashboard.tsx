@@ -1,10 +1,15 @@
-import React, { useState, Fragment } from "react";
-import { Menu, Transition } from "@headlessui/react";
-import { CheckIcon, ChevronDownIcon, MailIcon } from "lucide-react";
+/* eslint-disable @typescript-eslint/ban-ts-comment */
+import { useState } from "react";
+import { CheckIcon, MailIcon, MoreVertical } from "lucide-react";
 import { useNavigate } from "react-router-dom";
-import { useGetOrdersQuery } from "@/store/features/api/ordersApi";
+import {
+  useGetOrdersQuery,
+  useUpdateOrderStatusMutation,
+} from "@/store/features/api/ordersApi";
 import { TiMinus } from "react-icons/ti";
 import { DataError } from "@/components/atoms/DataError";
+import { DropDownOrders } from "../../components/admin/ui/dropDownOrders";
+import { toast } from "@/hooks/use-toast";
 
 const STATUS_OPTIONS = [
   "all",
@@ -27,12 +32,12 @@ export const OrdersDashboard = () => {
   const [customerFilter, setCustomerFilter] = useState<string>("all");
   const [dateFilter, setDateFilter] = useState<string>("all");
   const [orderNumber, setOrderNumber] = useState<string>("");
-  const [originFilter, setOriginFilter] = useState<
-    "all" | "pickup" | "delivery"
-  >("all");
-  const [currentPage, setCurrentPage] = useState<number>(1);
-  const itemsPerPage = 5;
 
+  const [currentPage, setCurrentPage] = useState<number>(1);
+  const itemsPerPage = 10;
+  const [openMenuId, setOpenMenuId] = useState<string | null>(null);
+  const [updateOrderStatus, { isLoading: isUpdating }] =
+    useUpdateOrderStatusMutation();
   // 2️⃣ Hook RTK para obtener órdenes
   const {
     data: result,
@@ -43,7 +48,6 @@ export const OrdersDashboard = () => {
     customerType: customerFilter,
     dateFilter: dateFilter !== "all" ? dateFilter : undefined,
     page: currentPage,
-    origin: originFilter !== "all" ? originFilter : undefined,
     perPage: itemsPerPage,
     orderNumber: orderNumber
       ? orderNumber.startsWith("ORD-")
@@ -58,6 +62,42 @@ export const OrdersDashboard = () => {
   const totalPage = result?.totalPage ?? 0;
 
   const totalPages = Math.ceil(totalPage / itemsPerPage);
+  const handleChangeStatus = async (orderId: string, newStatus: string) => {
+    try {
+      await updateOrderStatus({
+        id: orderId,
+        //@ts-ignore
+        status: newStatus,
+      }).unwrap();
+      setOpenMenuId(null);
+      toast({
+        className:
+          "bg-white text-gray-800 border border-gray-200 shadow-lg rounded-lg p-4",
+        title: "✅ Success",
+        description: `Order status changed to "${newStatus}".`,
+      });
+    } catch (err) {
+      toast({
+        className:
+          "bg-white text-gray-800 border border-gray-200 shadow-lg rounded-lg p-4",
+        title: "❌ Error",
+        description: err?.data?.message || err?.message || "Update failed",
+      });
+    }
+  };
+  const handleNavigate = (id) => {
+    navigate(`/dashboard/orders/${id}`);
+    setOpenMenuId(null);
+  };
+
+  const handleDecrease = () => {
+    setCurrentPage((p) => Math.max(1, p - 1));
+    setOpenMenuId(null);
+  };
+  const handleIncrease = () => {
+    setCurrentPage((p) => Math.min(totalPages, p + 1));
+    setOpenMenuId(null);
+  };
 
   return (
     <div className="px-2 py-10 text-white min-h-screen">
@@ -66,7 +106,7 @@ export const OrdersDashboard = () => {
         <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
           <h1 className="text-2xl font-bold">Orders</h1>
           <div className="flex flex-wrap gap-2">
-            <Dropdown
+            <DropDownOrders
               label={`Status: ${statusFilter}`}
               options={STATUS_OPTIONS}
               onSelect={(v) => {
@@ -74,7 +114,7 @@ export const OrdersDashboard = () => {
                 setCurrentPage(1);
               }}
             />
-            <Dropdown
+            <DropDownOrders
               label={`Customer: ${customerFilter}`}
               options={CUSTOMER_OPTIONS}
               onSelect={(v) => {
@@ -82,7 +122,7 @@ export const OrdersDashboard = () => {
                 setCurrentPage(1);
               }}
             />
-            <Dropdown
+            <DropDownOrders
               label={
                 {
                   all: "All Dates",
@@ -116,18 +156,6 @@ export const OrdersDashboard = () => {
               />
               <span className="absolute left-3 top-2.5 text-gray-500">#</span>
             </div>
-
-            <Dropdown
-              label={`Origin: ${originFilter}`}
-              options={["all", "pickup", "delivery"]}
-              labels={{ all: "All", pickup: "Pickup", delivery: "Delivery" }}
-              onSelect={(v) => {
-                // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-                //@ts-ignore
-                setOriginFilter(v);
-                setCurrentPage(1);
-              }}
-            />
           </div>
         </div>
 
@@ -136,13 +164,18 @@ export const OrdersDashboard = () => {
           <table className="w-full table-auto border-collapse">
             <thead>
               <tr className="border-b border-gray-700 text-left text-gray-300">
-                {["Order", "Date", "Status", "Total", "Actions", "Origin"].map(
-                  (th) => (
-                    <th key={th} className="px-4 py-2">
-                      {th}
-                    </th>
-                  )
-                )}
+                {[
+                  "Order",
+                  "Date",
+                  "Status",
+                  "Total",
+                  "is Register ?",
+                  "Actions",
+                ].map((th) => (
+                  <th key={th} className="px-4 py-2">
+                    {th}
+                  </th>
+                ))}
               </tr>
             </thead>
             <tbody>
@@ -191,7 +224,7 @@ export const OrdersDashboard = () => {
                     >
                       {/* Order # y Cliente */}
                       <td
-                        onClick={() => navigate(`/dashboard/orders/${o.id}`)}
+                        onClick={() => handleNavigate(o.id)}
                         className="px-4 py-3 cursor-pointer text-sapphire-600 hover:underline"
                       >
                         #{o.orderNumber} {o.customerName}
@@ -234,11 +267,51 @@ export const OrdersDashboard = () => {
                         </button>
                       </td>
                       {/* Origen: Pickup vs Delivery */}
+                      {/* Modif status: 3 punticos + dropdown */}
                       <td className="px-4 py-3">
-                        {o.customerAddress ===
-                        "422 E Campbell Ave, Campbell, CA 95008"
-                          ? "Pickup"
-                          : "Delivery"}
+                        <div className="relative inline-block text-left">
+                          <button
+                            type="button"
+                            className="p-1 hover:bg-gray-800 rounded-md"
+                            onClick={() =>
+                              setOpenMenuId(openMenuId === o.id ? null : o.id)
+                            }
+                            aria-haspopup="menu"
+                            aria-expanded={openMenuId === o.id}
+                          >
+                            <MoreVertical className="h-5 w-5 text-gray-300" />
+                          </button>
+
+                          {openMenuId === o.id && (
+                            <div
+                              role="menu"
+                              className="absolute right-0 mt-2 w-48 origin-top-right rounded-md border border-gray-700 bg-[#0b1020] shadow-lg z-20"
+                            >
+                              <ul className="py-1 max-h-64 overflow-y-auto">
+                                {STATUS_OPTIONS.filter((s) => s !== "all").map(
+                                  (s) => (
+                                    <li key={s}>
+                                      <button
+                                        type="button"
+                                        disabled={isUpdating}
+                                        onClick={() =>
+                                          handleChangeStatus(o.id, s)
+                                        }
+                                        className={`w-full text-left px-3 py-2 text-sm hover:bg-gray-800 ${
+                                          o.status === s
+                                            ? "text-sapphire-400 font-semibold"
+                                            : "text-gray-200"
+                                        }`}
+                                      >
+                                        {s}
+                                      </button>
+                                    </li>
+                                  )
+                                )}
+                              </ul>
+                            </div>
+                          )}
+                        </div>
                       </td>
                     </tr>
                   ))}
@@ -262,7 +335,7 @@ export const OrdersDashboard = () => {
           </div>
           <div className="flex items-center gap-2">
             <button
-              onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+              onClick={handleDecrease}
               disabled={currentPage === 1}
               className="px-3 py-1 border border-gray-600 rounded disabled:opacity-50"
             >
@@ -272,7 +345,7 @@ export const OrdersDashboard = () => {
               Page {currentPage} of {totalPages || 1}
             </span>
             <button
-              onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+              onClick={handleIncrease}
               disabled={currentPage === totalPages || totalPages === 0}
               className="px-3 py-1 border border-gray-600 rounded disabled:opacity-50"
             >
@@ -284,51 +357,3 @@ export const OrdersDashboard = () => {
     </div>
   );
 };
-
-// — Componente Dropdown reutilizable
-function Dropdown({
-  label,
-  options,
-  onSelect,
-  labels,
-}: {
-  label: string;
-  options: string[];
-  onSelect: (v: string) => void;
-  labels?: Record<string, string>;
-}) {
-  return (
-    <Menu as="div" className="relative inline-block text-left">
-      <Menu.Button className="border border-gray-600 text-gray-300 px-4 py-2 rounded-md flex items-center">
-        {label}
-        <ChevronDownIcon className="h-5 w-5 ml-2" />
-      </Menu.Button>
-      <Transition
-        as={Fragment}
-        enter="transition ease-out duration-100"
-        enterFrom="transform opacity-0 scale-95"
-        enterTo="transform opacity-100 scale-100"
-        leave="transition ease-in duration-75"
-        leaveFrom="transform opacity-100 scale-100"
-        leaveTo="transform opacity-0 scale-95"
-      >
-        <Menu.Items className="absolute right-0 mt-2 w-44 origin-top-right rounded-md bg-gray-800 shadow-lg ring-1 ring-black ring-opacity-5 z-10">
-          {options.map((opt) => (
-            <Menu.Item key={opt}>
-              {({ active }) => (
-                <button
-                  onClick={() => onSelect(opt)}
-                  className={`${
-                    active ? "bg-gray-700 text-white" : "text-gray-300"
-                  } block px-4 py-2 text-sm w-full text-left`}
-                >
-                  {labels ? labels[opt] : opt}
-                </button>
-              )}
-            </Menu.Item>
-          ))}
-        </Menu.Items>
-      </Transition>
-    </Menu>
-  );
-}

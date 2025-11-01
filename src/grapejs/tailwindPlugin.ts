@@ -1,5 +1,5 @@
 // src/grapesjs/tailwindPlugin.ts
-export default function tailwindPlugin(editor: any) {
+export default function tailwindPlugin(editor) {
     editor.on('load', () => {
       const doc = editor.Canvas.getDocument();
       const link = doc.createElement('link');
@@ -8,4 +8,3 @@ export default function tailwindPlugin(editor: any) {
       doc.head.appendChild(link);
     });
   }
-  

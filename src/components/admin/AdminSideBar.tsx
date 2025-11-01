@@ -91,7 +91,7 @@ export default function AdminSidebar() {
         </div>
         <div className="p-6 flex-col ">
           <div className="justify-center items-center">
-            <h3 className="font-ArialBold text-sm">V 1.0.4.2</h3>
+            <h3 className="font-ArialBold text-sm">V 1.0.4.3</h3>
           </div>
           <div className="border-t border-white/40 " />
           <div className="flex flex-col items-start">

@@ -8,7 +8,7 @@ import {
   useUpdateCategoryStatusMutation,
 } from '@/store/features/api/categoriesApi';
 import type { Category } from '@/types/system';
-import { parseDate, parseMoney, OrderBy } from './utils';
+import { parseDate, parseMoney, OrderBy } from '../../components/admin/categories/utils';
 import { toast } from '@/hooks/use-toast';
 
 export function useCategoriesController(itemsPerPage = 10) {

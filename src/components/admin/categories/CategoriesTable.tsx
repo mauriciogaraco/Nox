@@ -190,7 +190,7 @@ export function CategoriesTable({
         </button>
       </div>
 
-      <table className="w-full border-collapse">
+      <table className=" min-w-max  w-full border-collapse">
         <thead>
           <tr className="border-b border-gray-700">
             <th className="w-8 px-2 py-3 md:px-4 text-left"></th>
