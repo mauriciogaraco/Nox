@@ -1,21 +1,10 @@
 import React from "react";
 import { motion } from "framer-motion";
 import NoxLogo from "../../../assets/desing/Recurso 8@2x.png";
-import { NewHomeSection } from "./NewHomeSection";
 
 export const HomeSection3 = () => {
   return (
     <div className="relative ">
-      <div
-        className="
-        relative
-        w-full
-    overflow-hidden
-      "
-      >
-        <NewHomeSection />
-      </div>
-
       {/* Efectos de luz en el fondo */}
       <motion.div
         className="absolute bottom-0 left-1/2 transform -translate-x-1/2

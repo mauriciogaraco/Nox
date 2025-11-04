@@ -8,6 +8,7 @@ import AnimatedCategories from "@/components/atoms/home/AnimatedCategories";
 import { HomeSection3 } from "@/components/atoms/home/HomeSection3";
 import { FotosSection4 } from "@/components/atoms/home/FotosSection4";
 import { useGetPageBySlugQuery } from "@/store/features/api/pageApi";
+import { NewHomeSection } from "@/components/atoms/home/NewHomeSection";
 
 type Section = { key: string; html: string };
 type Layout = { sections: Section[]; css?: string };
@@ -92,7 +93,24 @@ export const Home: React.FC = () => {
           // 8) Si no hay error, intentamos renderizar dinámicamente desde el backend
           <>
             <div className=" pb-10 relative w-full overflow-hidden">
-              {<HomeSection3 />}
+              {
+                <div className="relative ">
+                  <div
+                    className="
+                      relative
+                      w-full
+                  overflow-hidden
+                    "
+                  >
+                    {renderSection(sections, "HomeHeroColumbus") || (
+                      <NewHomeSection />
+                    )}
+                  </div>
+                  {renderSection(sections, "HomeCateringPromo") || (
+                    <HomeSection3 />
+                  )}
+                </div>
+              }
               {renderSection(sections, "FotosSection4") || <FotosSection4 />}
             </div>
           </>

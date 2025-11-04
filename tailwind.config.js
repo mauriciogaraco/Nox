@@ -7,6 +7,16 @@ export default {
     // utilidades de layout, posicionamiento, transform y estado hover
 pattern: /^(bg|text|blur|font|tracking|p|m|w|h|max-w|min-w|max-h|min-h|flex|inline-flex|items|justify|relative|absolute|fixed|sticky|static|inset|top|bottom|left|right|transform|\-?translate|z|overflow|pointer-events|rounded|border|shadow|opacity|transition|duration|ease|hover|focus|active):?/,
   },
+   {
+    // gradientes y clip text
+    pattern:
+      /^(bg-gradient-to-(r|l|t|b)|from-|via-|to-|bg-clip-text|text-transparent)$/,
+  },
+  {
+    // colores comunes del tema Nox (azules, amarillos, blancos)
+    pattern:
+      /^(bg|text|from|via|to)-(sapphire|yellow|white|gray|midnight)(-|_)?[0-9]*$/,
+  },
   {
     // para clases arbitrarias con corchetes
     pattern: /\[.*\]/,

@@ -34,7 +34,7 @@ export const FotosSection4 = () => {
           className="w-full max-w-[80vw] mb-10 h-auto object-cover max-h-[68vh] rounded-[120px] relative z-10"
         />
         <div className="px-4 text-center">
-          <h1 className="font-CamilaFont tracking-wider text-2xl md:text-4xl">
+          <h1 className="font-CamilaFont  tracking-wider text-2xl md:text-4xl">
             Order Today, Enjoy This Week
           </h1>
           <h3 className="font-ArialRegular text-xs md:text-xl mx-10 mb-10 md:p-4 md:w-[70vw] text-balance">
