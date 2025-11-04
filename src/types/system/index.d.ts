@@ -1,33 +1,32 @@
-export interface Option {
-    id: string; // Identificador único
-    name: string; // Nombre del sabor o topping
-    image: string; // Ruta de la imagen
-    type: 'flavor' | 'topping'; // Categoría (sabor o topping)
-  }
-  
+// src/types/system/index.d.ts
 
-  export interface Articulo {
-    name: string;
-    price: number;
-    amount: number;
-  }
+export interface Option {
+  id: string; // Identificador único
+  name: string; // Nombre del sabor o topping
+  image: string; // Ruta de la imagen
+  type: 'flavor' | 'topping'; // Categoría (sabor o topping)
+}
+
+export interface Articulo {
+  name: string;
+  price: number;
+  amount: number;
+}
 
 export type CheckoutFormValues = {
   phone: string;
   name: string;
   lastName: string;
   apartment?: string;
-  company?: string
+  company?: string;
   customerEmail: string;
   note: string;
   email: string;
   billingCity: string;
-  zipCode:string;
+  zipCode: string;
   billingState: string;
   street: string;
 };
-
-  // src/types/system.ts
 
 // ——— Enums ———
 export enum ProductType {
@@ -50,7 +49,7 @@ export enum OrderStatus {
   COMPLETED = 'COMPLETED',
   CANCELLED = 'CANCELLED',
   FAILED = 'FAILED',
-  REFUNDED = 'REFUNDED'
+  REFUNDED = 'REFUNDED',
 }
 
 export enum Roles {
@@ -64,14 +63,14 @@ export interface Category {
   sortOrder?: number;
   id: string;
   name: string;
-  accumulated:number?;
-   status: ProductStatus;
+  accumulated?: number;
+  status: ProductStatus;
   onCarousel: boolean;
   imageUrl: string;
   shortDescription: string;
   longDescription: string;
   products?: Product[];
-  createdAt: string; 
+  createdAt: string;
 }
 
 export interface OptionGroup {
@@ -83,7 +82,7 @@ export interface OptionGroup {
   productOptions?: ProductOption[];
   OptionValue?: OptionValue[];
   categoryId?: string;
-  optionGroupIdToClone?:string;
+  optionGroupIdToClone?: string;
   showImages?: boolean;
   selectionTitle?: string;
 }
@@ -96,13 +95,12 @@ export interface OptionValue {
   name: string;
   extraPrice: number;
   imageUrl: string;
-  description:string?;
-isAvailable:boolean,
+  description?: string;
+  isAvailable: boolean;
   ProductOptionValue?: ProductOptionValue[];
 }
 
 export interface Product {
-  
   packOptionSurcharge?: number;
   isCustomizable?: boolean;
   packMaxItems?: number;
@@ -113,11 +111,10 @@ export interface Product {
   salePrice?: number;
   specifications?: string;
   description?: string;
-  
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  imageLeft?: any;   // JSON: { url: string; blurHash?: string; }
+  imageLeft?: any;  // JSON: { url: string; blurHash?: string; }
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  imageRight?: any;  // JSON: { url: string; blurHash?: string; }
+  imageRight?: any; // JSON: { url: string; blurHash?: string; }
   type: ProductType;
   status: ProductStatus;
   categoryId: string;
@@ -172,26 +169,27 @@ export interface Order {
   userId?: string;
   user?: User;
   customerName: string;
-    customerLastname: string;
-    apartment?: string;
-    company?: string;
+  customerLastname: string;
+  apartment?: string;
+  company?: string;
   customerEmail: string;
   customerPhone: string;
   customerAddress: string;
-  specifications: string?;
-  postalCode?:string;
-  billingState?:string;
-  billingCity:string;
+  specifications?: string;
+  postalCode?: string;
+  billingState?: string;
+  billingCity: string;
   items?: OrderItem[];
 }
-export interface OrderCustomer  {
- resume: Resume 
+
+export interface OrderCustomer {
+  resume: Resume;
 }
 
-interface Resume{
-  count: number,
-  average:number,
-  totalSpent:number
+interface Resume {
+  count: number;
+  average: number;
+  totalSpent: number;
 }
 
 export interface User {
