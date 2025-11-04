@@ -1,16 +1,40 @@
+name: "CodeQL Advanced"
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
+  schedule:
+    - cron: "43 20 * * 5"
+
 jobs:
   analyze:
-    # ...
+    name: Analyze (${{ matrix.language }})
+    runs-on: ubuntu-latest
+    permissions:
+      security-events: write
+      packages: read
+      actions: read
+      contents: read
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - language: javascript-typescript
+            build-mode: none
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      # ⬇️ AÑADE: Node + deps para poder correr tsc/eslint/build y obtener file/line
+      # Node + deps para tsc/eslint/build (dan archivo/línea)
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
-          cache: 'npm'
+          node-version: "20"
+          cache: "npm"
 
       - name: Install deps
         run: |
@@ -20,17 +44,14 @@ jobs:
             npm i --no-audit --no-fund
           fi
 
-      # ⬇️ AÑADE: TypeScript typecheck (falla con archivo/línea)
       - name: TypeScript check (no emit)
         run: npx tsc -p tsconfig.json --noEmit
         continue-on-error: true
 
-      # ⬇️ AÑADE: ESLint (falla con archivo/línea)
       - name: ESLint
         run: npx eslint . --ext .ts,.tsx,.js --max-warnings=0
         continue-on-error: true
 
-      # ⬇️ AÑADE: Build de Vite (si hay error de sintaxis, muestra path/line)
       - name: Vite build
         run: npm run build
         continue-on-error: true
@@ -44,10 +65,9 @@ jobs:
       - name: Perform CodeQL Analysis
         uses: github/codeql-action/analyze@v4
         with:
-          category: "/language:${{matrix.language}}"
+          category: "/language:${{ matrix.language }}"
           output: ${{ github.workspace }}/results
 
-      # ⬇️ MODIFICA: jq más agresivo para raspar archivo/línea tanto de results como notifications
       - name: Pretty-print SARIF diagnostics (jq)
         if: always()
         run: |
@@ -62,7 +82,7 @@ jobs:
               "Line: \(.locations[0]?.physicalLocation?.region?.startLine // "n/a")\n---"
             ' "$SARIF" || true
 
-            echo "---- CodeQL NOTIFICATIONS (a veces solo aquí salen los parse errors) ----"
+            echo "---- CodeQL NOTIFICATIONS ----"
             jq -r '
               .runs[]? | .invocations[]? | .toolExecutionNotifications[]? |
               select(.level=="error" or .level=="warning") |
