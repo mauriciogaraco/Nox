@@ -2,7 +2,6 @@ import {
     img1,
     img2,
     img3,
-    VariousIceCream
 } from "../assets";
 
 

@@ -18,7 +18,7 @@ const FullscreenControl: React.FC = () => {
         .addTo(map);
       // Flag custom para evitar agregarlo nuevamente.
       // (No forma parte de la API oficial, es solo para este ejemplo)
-      (map as any).fullscreenControlAdded = true;
+      map.fullscreenControlAdded = true;
     }
   }, [map]);
 

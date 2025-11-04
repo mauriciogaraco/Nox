@@ -6,6 +6,7 @@ import { Loader2, CheckCircle2 } from "lucide-react";
 interface DeleteModalProps {
   isOpen: boolean;
   onClose: () => void;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   onConfirm: () => Promise<any>;
   message?: string;
 }
