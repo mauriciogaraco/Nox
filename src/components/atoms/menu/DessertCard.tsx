@@ -81,7 +81,7 @@ const ProductCard: React.FC<ProductCardProps> = ({
       };
 
       dispatch(addProduct(productToAdd));
-      console.log("Added to cart:", productToAdd);
+
       toast({
         title: "✅ Added to cart!",
         description: "Item added with quantity 1.",

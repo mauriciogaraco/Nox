@@ -1,23 +1,59 @@
 /* eslint-disable @typescript-eslint/ban-ts-comment */
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
 import { Slider } from "../../components/atoms/Slider";
 import { useGetMenuQuery } from "@/store/features/api/productsApi";
 import { DataError } from "@/components/atoms/DataError";
 import { EmptyData } from "@/components/atoms/EmptyData";
 import { LoadingWithGlow } from "@/components/atoms/LoadingWhithGlow";
-
+import DOMPurify from "dompurify";
 import { slugify } from "@/utils/slugify";
 import { useScrollSpy } from "@/hooks/useScrollSpy";
 import { MenuTabs } from "@/components/atoms/menu/MenuTabs";
 import { CategorySection } from "@/components/atoms/menu/CategorySection";
+import { useGetPageBySlugQuery } from "@/store/features/api/pageApi";
 
 const STICKY_OFFSET = 120; // compensa tu header sticky
+type Section = { key: string; html: string };
+type Layout = { sections: Section[]; css?: string };
 
 const Menu = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const { isLoading, data: dataMenu, isError } = useGetMenuQuery();
+  const { data: pageData } = useGetPageBySlugQuery("home");
+
+  const { bakeryHtml, cssFromBackend } = useMemo(() => {
+    let bakery = "";
+    let css = "";
+    if (!pageData) return { bakeryHtml: bakery, cssFromBackend: css };
+    const raw = pageData.layout as unknown;
+    let obj: Layout = { sections: [] };
+    if (typeof raw === "string") {
+      try {
+        obj = JSON.parse(raw) as Layout;
+      } catch {
+        return { bakeryHtml: "", cssFromBackend: "" };
+      }
+    } else if (raw && typeof raw === "object") {
+      obj = raw as Layout;
+    }
+    bakery = obj.sections?.find((s) => s.key === "HomeHeroBakery")?.html ?? "";
+    css = obj.css || "";
+    return { bakeryHtml: bakery, cssFromBackend: css };
+  }, [pageData]);
+
+  // Saneador para permitir estilos inline controlados
+  const sanitize = useCallback((rawHtml: string) => {
+    const unescaped = rawHtml.replace(/\\"/g, '"').replace(/\\\\/g, "\\");
+    return DOMPurify.sanitize(unescaped, { ADD_ATTR: ["style", "class"] });
+  }, []);
 
   const sections = useMemo<string[]>(
     () => (dataMenu ? dataMenu.map((cat) => cat.category) : []),
@@ -89,7 +125,19 @@ const Menu = () => {
   const tabs = sectionIds.map((id, i) => ({ id, label: sections[i] }));
   return (
     <div className="menu-wrapper">
-      <Slider />
+      {cssFromBackend && (
+        <style
+          dangerouslySetInnerHTML={{
+            __html: cssFromBackend.replace(/\\"/g, '"'),
+          }}
+        />
+      )}
+
+      {bakeryHtml ? (
+        <div dangerouslySetInnerHTML={{ __html: sanitize(bakeryHtml) }} />
+      ) : (
+        <Slider />
+      )}
       <div>
         <div className="border-b border-gray-300"></div>
         <MenuTabs items={tabs} activeId={activeTab} onSelect={handleTabClick} />

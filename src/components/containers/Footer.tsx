@@ -167,16 +167,10 @@ const Footer = () => {
                 WhishList
               </Link>
             </div>
-            {/* Columna 4: Otros Enlaces (ejemplo: Blog, Press, etc.) */}
+            {/* Columna 4: Otros Enlaces (ejemplo:  Press, etc.) */}
             <div className="flex flex-col space-y-2">
               <a className="hover:text-gray-300 font-ArialBold">Links</a>
-              <Link
-                target="_blank"
-                to="https://nox.dissau.site/blog/"
-                className="hover:text-gray-300"
-              >
-                Blog
-              </Link>
+
               <Link
                 target="_blank"
                 to={

@@ -185,22 +185,7 @@ export const Banner: React.FC = () => {
                 Contact Us
               </NavLink>
             </li>
-            <li>
-              <NavLink
-                target="_blank"
-                rel="noopener noreferrer"
-                to="https://nox.dissau.site/blog/"
-                className={({ isActive }) =>
-                  `hover:text-mustard-yellow-400 transition duration-300 ${
-                    isActive
-                      ? "border-b-2 border-mustard-yellow-400 rounded-sm px-2 py-1"
-                      : ""
-                  }`
-                }
-              >
-                Blog
-              </NavLink>
-            </li>
+
             <li>
               {isAuth ? (
                 <NavLink
@@ -354,7 +339,7 @@ export const Banner: React.FC = () => {
                 ></span>
               ))}
             </div>
-            {/* Nuevos enlaces dinámicos: Profile, Contact Us, Blog */}
+            {/* Nuevos enlaces dinámicos: Profile, Contact Us */}
             <div className="grid grid-cols-1 gap-6 text-lg font-medium">
               {/* Profile */}
               {isAuth ? (
@@ -386,17 +371,6 @@ export const Banner: React.FC = () => {
               >
                 Contact Us
               </NavLink>
-
-              {/* Blog (externo) */}
-              <a
-                href="https://nox.dissau.site/blog/"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="hover:opacity-75 transition duration-300 text-valentino-950 text-center"
-                onClick={() => setModalOpen(false)}
-              >
-                Blog
-              </a>
             </div>
           </div>
         )}

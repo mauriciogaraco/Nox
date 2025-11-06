@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/ban-ts-comment */
 import { useState } from "react";
-import { CheckIcon, MailIcon, MoreVertical } from "lucide-react";
+import { CheckIcon, Info } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import {
   useGetOrdersQuery,
@@ -10,6 +10,8 @@ import { TiMinus } from "react-icons/ti";
 import { DataError } from "@/components/atoms/DataError";
 import { DropDownOrders } from "../../components/admin/ui/dropDownOrders";
 import { toast } from "@/hooks/use-toast";
+import { Pagination } from "@/components/admin/categories/Pagination";
+import { StatusDropdown } from "@/components/admin/orders/StatusDropDown";
 
 const STATUS_OPTIONS = [
   "all",
@@ -35,7 +37,9 @@ export const OrdersDashboard = () => {
 
   const [currentPage, setCurrentPage] = useState<number>(1);
   const itemsPerPage = 10;
-  const [openMenuId, setOpenMenuId] = useState<string | null>(null);
+
+  const [showLegend, setShowLegend] = useState(false);
+
   const [updateOrderStatus, { isLoading: isUpdating }] =
     useUpdateOrderStatusMutation();
   // 2️⃣ Hook RTK para obtener órdenes
@@ -69,7 +73,6 @@ export const OrdersDashboard = () => {
         //@ts-ignore
         status: newStatus,
       }).unwrap();
-      setOpenMenuId(null);
       toast({
         className:
           "bg-white text-gray-800 border border-gray-200 shadow-lg rounded-lg p-4",
@@ -87,16 +90,13 @@ export const OrdersDashboard = () => {
   };
   const handleNavigate = (id) => {
     navigate(`/dashboard/orders/${id}`);
-    setOpenMenuId(null);
   };
 
   const handleDecrease = () => {
     setCurrentPage((p) => Math.max(1, p - 1));
-    setOpenMenuId(null);
   };
   const handleIncrease = () => {
     setCurrentPage((p) => Math.min(totalPages, p + 1));
-    setOpenMenuId(null);
   };
 
   return (
@@ -169,11 +169,25 @@ export const OrdersDashboard = () => {
                   "Date",
                   "Status",
                   "Total",
-                  "is Register ?",
+                  "Customer",
                   "Actions",
                 ].map((th) => (
                   <th key={th} className="px-4 py-2">
-                    {th}
+                    {th === "Customer" ? (
+                      <span className="inline-flex items-center gap-1">
+                        Customer
+                        <button
+                          type="button"
+                          onClick={() => setShowLegend(true)}
+                          className="p-1 rounded hover:bg-gray-800"
+                          aria-label="What does this mean?"
+                        >
+                          <Info className="h-4 w-4 text-gray-400" />
+                        </button>
+                      </span>
+                    ) : (
+                      th
+                    )}
                   </th>
                 ))}
               </tr>
@@ -254,64 +268,33 @@ export const OrdersDashboard = () => {
                       {/* Total */}
                       <td className="px-4 py-3">${o.totalAmount.toFixed(2)}</td>
                       {/* Acciones */}
-                      <td className="px-4 py-3 flex space-x-2">
-                        <button className="p-1 hover:bg-gray-800 rounded-md">
-                          {o.userId ? (
-                            <CheckIcon className="h-5 w-5 text-gray-300" />
-                          ) : (
-                            <TiMinus className="h-5 w-5 text-gray-300" />
-                          )}
-                        </button>
-                        <button className="p-1 hover:bg-gray-800 rounded-md">
-                          <MailIcon className="h-5 w-5 text-gray-300" />
-                        </button>
-                      </td>
-                      {/* Origen: Pickup vs Delivery */}
-                      {/* Modif status: 3 punticos + dropdown */}
                       <td className="px-4 py-3">
-                        <div className="relative inline-block text-left">
-                          <button
-                            type="button"
-                            className="p-1 hover:bg-gray-800 rounded-md"
-                            onClick={() =>
-                              setOpenMenuId(openMenuId === o.id ? null : o.id)
-                            }
-                            aria-haspopup="menu"
-                            aria-expanded={openMenuId === o.id}
-                          >
-                            <MoreVertical className="h-5 w-5 text-gray-300" />
-                          </button>
-
-                          {openMenuId === o.id && (
-                            <div
-                              role="menu"
-                              className="absolute right-0 mt-2 w-48 origin-top-right rounded-md border border-gray-700 bg-[#0b1020] shadow-lg z-20"
-                            >
-                              <ul className="py-1 max-h-64 overflow-y-auto">
-                                {STATUS_OPTIONS.filter((s) => s !== "all").map(
-                                  (s) => (
-                                    <li key={s}>
-                                      <button
-                                        type="button"
-                                        disabled={isUpdating}
-                                        onClick={() =>
-                                          handleChangeStatus(o.id, s)
-                                        }
-                                        className={`w-full text-left px-3 py-2 text-sm hover:bg-gray-800 ${
-                                          o.status === s
-                                            ? "text-sapphire-400 font-semibold"
-                                            : "text-gray-200"
-                                        }`}
-                                      >
-                                        {s}
-                                      </button>
-                                    </li>
-                                  )
-                                )}
-                              </ul>
-                            </div>
+                        <span
+                          className={`inline-flex items-center gap-1 px-2 py-0.5 text-xs rounded-full
+       ${
+         o.userId
+           ? "bg-emerald-900 text-emerald-200"
+           : "bg-gray-800 text-gray-300"
+       }`}
+                          title={
+                            o.userId ? "Registered user" : "Guest checkout"
+                          }
+                        >
+                          {o.userId ? (
+                            <CheckIcon className="h-4 w-4" />
+                          ) : (
+                            <TiMinus className="h-4 w-4" />
                           )}
-                        </div>
+                          {o.userId ? "Registered" : "Guest"}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3">
+                        <StatusDropdown
+                          items={STATUS_OPTIONS.filter((s) => s !== "all")}
+                          value={o.status}
+                          disabled={isUpdating}
+                          onChange={(next) => handleChangeStatus(o.id, next)}
+                        />
                       </td>
                     </tr>
                   ))}
@@ -325,34 +308,56 @@ export const OrdersDashboard = () => {
             </tbody>
           </table>
         </div>
+        {showLegend && (
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/50"
+            onClick={() => setShowLegend(false)}
+            aria-modal="true"
+            role="dialog"
+          >
+            <div
+              className="w-full max-w-sm rounded-lg border border-gray-700 bg-[#0b1020] p-4 shadow-xl"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-center justify-between mb-2">
+                <h3 className="text-sm font-semibold text-white">
+                  Customer badge legend
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => setShowLegend(false)}
+                  className="px-2 py-1 text-sm text-gray-300 hover:text-white hover:bg-gray-800 rounded"
+                >
+                  Close
+                </button>
+              </div>
+              <ul className="text-sm text-gray-300 space-y-2">
+                <li className="flex items-center gap-2">
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 text-xs rounded-full bg-emerald-900 text-emerald-200">
+                    <CheckIcon className="h-4 w-4" /> Registered
+                  </span>
+                  — Order placed by a logged-in customer.
+                </li>
+                <li className="flex items-center gap-2">
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 text-xs rounded-full bg-gray-800 text-gray-300">
+                    <TiMinus className="h-4 w-4" /> Guest
+                  </span>
+                  — Order placed without an account.
+                </li>
+              </ul>
+            </div>
+          </div>
+        )}
 
-        {/* — Paginación */}
-        <div className="flex justify-between items-center mt-6 text-sm text-gray-400">
-          <div>
-            Showing {(currentPage - 1) * itemsPerPage + 1}–{" "}
-            {Math.min(currentPage * itemsPerPage, totalPage)} of {totalPage}{" "}
-            orders
-          </div>
-          <div className="flex items-center gap-2">
-            <button
-              onClick={handleDecrease}
-              disabled={currentPage === 1}
-              className="px-3 py-1 border border-gray-600 rounded disabled:opacity-50"
-            >
-              Prev
-            </button>
-            <span>
-              Page {currentPage} of {totalPages || 1}
-            </span>
-            <button
-              onClick={handleIncrease}
-              disabled={currentPage === totalPages || totalPages === 0}
-              className="px-3 py-1 border border-gray-600 rounded disabled:opacity-50"
-            >
-              Next
-            </button>
-          </div>
-        </div>
+        <Pagination
+          current={currentPage}
+          totalPages={totalPages}
+          startIndex={(currentPage - 1) * itemsPerPage + 1}
+          endIndex={Math.min(currentPage * itemsPerPage, totalPage)}
+          totalItems={totalPage}
+          onPrev={handleDecrease}
+          onNext={handleIncrease}
+        />
       </div>
     </div>
   );

@@ -1,14 +1,17 @@
 // src/pages/Contact.tsx
-import React from "react";
+import React, { useEffect } from "react";
 import DOMPurify from "dompurify";
 
 import { useGetPageBySlugQuery } from "@/store/features/api/pageApi";
 import { ContactusPage } from "./contactusPage";
+import RestaurantMap from "@/components/atoms/home/RestaurantMap";
+import { useLocation } from "react-router-dom";
 
 type Section = { key: string; html: string };
 type Layout = { sections: Section[]; css?: string };
 
 export const ContactUs = () => {
+  const { hash } = useLocation();
   // 1) Obtener layout de la página "contact"
   const {
     data: pageData,
@@ -25,6 +28,28 @@ export const ContactUs = () => {
     return <div dangerouslySetInnerHTML={{ __html: clean }} />;
   };
 
+  // 5) Extraer layout y css cuando la petición sea OK
+  let sections: Section[] = [];
+  let cssFromBackend = "";
+
+  useEffect(() => {
+    if (!hash) return;
+    // espera a que el HTML y el mapa estén en el DOM
+    const tryScroll = () => {
+      const id = hash.startsWith("#") ? hash.slice(1) : hash;
+      const el = document.getElementById(id);
+      if (el) {
+        el.scrollIntoView({ behavior: "smooth", block: "start" });
+        return true;
+      }
+      return false;
+    };
+    // intenta ahora, y reintenta un tick por si el HTML vino async
+    if (!tryScroll()) {
+      const t = setTimeout(tryScroll, 0);
+      return () => clearTimeout(t);
+    }
+  }, [hash, isLoading, sections.length]);
   // 3) Loading
   if (isLoading) {
     return <div className="text-center py-10">Loading...</div>;
@@ -32,10 +57,6 @@ export const ContactUs = () => {
 
   // 4) Si hay error o no hay datos, renderizamos fallback ContactusPage
   const hasError = Boolean(pageError) || !pageData;
-
-  // 5) Extraer layout y css cuando la petición sea OK
-  let sections: Section[] = [];
-  let cssFromBackend = "";
 
   if (!hasError) {
     const layout = pageData.layout as unknown;
@@ -82,6 +103,9 @@ export const ContactUs = () => {
             // Si la página existe pero no trae secciones, usamos el fallback también
             <ContactusPage />
           )}
+        </div>
+        <div id="map" className="w-full mt-10 scroll-mt-[120px]">
+          <RestaurantMap />
         </div>
       </div>
     </div>
