@@ -155,14 +155,14 @@ const ProductCard: React.FC<ProductCardProps> = ({
         <img
           src={imageLeft || DEfaultImage}
           alt={name}
-          className="absolute z-10 h-52 -top-10 left-12 w-auto rounded-full transition-transform duration-300 group-hover:scale-110"
+          className="absolute z-10 h-52 max-w-52 -top-10 left-12 w-auto rounded-2xl transition-transform duration-300 group-hover:scale-110"
         />
 
         {imageRight ? (
           <img
             src={imageRight}
             alt={name}
-            className="w-20 h-20 object-cover rounded-full"
+            className="w-20 h-20 object-cover rounded-2xl"
           />
         ) : (
           <div className="w-20 h-20" />

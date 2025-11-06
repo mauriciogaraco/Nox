@@ -27,7 +27,7 @@ const Menu = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const { isLoading, data: dataMenu, isError } = useGetMenuQuery();
-  const { data: pageData } = useGetPageBySlugQuery("home");
+  const { data: pageData } = useGetPageBySlugQuery("menu");
 
   const { bakeryHtml, cssFromBackend } = useMemo(() => {
     let bakery = "";
