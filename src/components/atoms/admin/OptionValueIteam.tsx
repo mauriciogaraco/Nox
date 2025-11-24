@@ -4,6 +4,7 @@ import { MdOutlineDone } from "react-icons/md";
 import ImageEmpty from "@/assets/base/illustration-gallery-icon.png";
 import ActionsValueMenu from "@/components/admin/ui/actionValuesMenu";
 import type { OptionValue } from "@/types/system";
+import { GripVertical } from "lucide-react";
 
 export interface OptionValueItemProps {
   value: OptionValue;
@@ -20,6 +21,14 @@ export interface OptionValueItemProps {
   onToggleHere: (v: OptionValue) => void; // enable/disable SOLO en este grupo
   onToggleAll: (v: OptionValue) => void; // enable/disable en TODOS los grupos (global)
   onDeleteGlobal: () => void;
+
+  // 🔹 nuevas props
+  draggable?: boolean;
+  onDragStart?: () => void;
+  onDragOver?: (e: React.DragEvent<HTMLDivElement>) => void;
+
+  onDragEnd?: () => void;
+  isDragging?: boolean;
 }
 
 const OptionValueItem: React.FC<OptionValueItemProps> = ({
@@ -37,6 +46,11 @@ const OptionValueItem: React.FC<OptionValueItemProps> = ({
   onToggleHere,
   onToggleAll,
   onDeleteGlobal,
+  draggable = false,
+  onDragStart,
+  onDragOver,
+  onDragEnd,
+  isDragging = false,
 }) => {
   return (
     <div
@@ -45,9 +59,27 @@ const OptionValueItem: React.FC<OptionValueItemProps> = ({
         "flex justify-between mx-2 items-center p-2 rounded hover:bg-sapphire-950",
         isActiveRow ? "border-2 border-sapphire-400" : "",
         !v.isAvailable ? "opacity-60" : "",
+        isDragging ? "bg-sapphire-900/60" : "",
       ].join(" ")}
     >
       <div className="flex items-center gap-2">
+        <div
+          className="mr-1 cursor-grab active:cursor-grabbing text-gray-400 hover:text-gray-200"
+          draggable={draggable}
+          onDragStart={(e) => {
+            e.stopPropagation();
+            if (onDragStart) onDragStart();
+          }}
+          onDragOver={(e) => {
+            if (onDragOver) onDragOver(e);
+          }}
+          onDragEnd={(e) => {
+            e.stopPropagation();
+            if (onDragEnd) onDragEnd();
+          }}
+        >
+          <GripVertical className="h-4 w-4" />
+        </div>
         {/* Checkbox estilo “fancy” */}
         <div
           className="mr-1"

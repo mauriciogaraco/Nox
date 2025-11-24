@@ -118,6 +118,8 @@ export interface Product {
   type: ProductType;
   status: ProductStatus;
   categoryId: string;
+  hasSpecifications?: boolean;
+  specificationsTitle?: string;
   category?: Category;
   options?: ProductOption[];
   createdAt: string; // ISO date string
@@ -145,6 +147,7 @@ export interface ProductOptionValue {
 }
 
 export interface OrderItem {
+  specifications?: string;
   id: string;
   orderId: string;
   productId: string;

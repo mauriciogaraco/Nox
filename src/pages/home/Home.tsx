@@ -123,17 +123,6 @@ export const Home: React.FC = () => {
       <AnimatedCategories />
 
       <div className="flex flex-col items-center">
-        {/* Mensajito accesible si hubo error cargando layout (sin interrumpir UI) */}
-        {hasError && (
-          <div
-            role="status"
-            aria-live="polite"
-            className="text-sm text-amber-300 bg-amber-900/40 border border-amber-700 rounded px-3 py-2 my-4"
-          >
-            We couldn't load some dynamic sections. Showing default content.
-          </div>
-        )}
-
         <div className="pb-10 relative w-full overflow-hidden">
           <div className="relative">
             <div className="relative w-full overflow-hidden">

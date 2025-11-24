@@ -4,6 +4,7 @@ import { motion } from "framer-motion";
 import { MdOutlineDone, MdRemove } from "react-icons/md";
 import React, { useState } from "react";
 import OptionPickerModal from "./OptionPickerModal";
+import { GripVertical } from "lucide-react";
 
 interface Props {
   allChecked: boolean;
@@ -14,6 +15,9 @@ interface Props {
   onBulkDisable: () => void;
   disabled?: boolean;
   groupId?: string;
+  isloadingDragin: boolean;
+  hasPendingOrder: boolean;
+  onDrop?: () => void;
 }
 
 export default function OptionValuesToolbar({
@@ -22,20 +26,41 @@ export default function OptionValuesToolbar({
   selectedCount,
   onToggleAll,
   onBulkEnable,
+  hasPendingOrder,
+  isloadingDragin,
   onBulkDisable,
   groupId,
+  onDrop,
   disabled,
 }: Props) {
   const [open, setopen] = useState(false);
   return (
     <div>
-      <div className="justify-start mb-2 items-end flex flex-col">
+      <div className="justify-between mb-2 items-end flex ">
         <Button
           variant="outline"
-          className="text-yellow-500"
+          className="text-yellow-500 border-yellow-500"
           onClick={() => setopen(true)}
         >
           Search
+        </Button>
+        <Button
+          variant="outline"
+          disabled={isloadingDragin || !hasPendingOrder}
+          className="text-sapphire-500 border-sapphire-400"
+          onClick={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            if (onDrop) onDrop();
+          }}
+        >
+          {isloadingDragin ? (
+            "Loading..."
+          ) : (
+            <>
+              <GripVertical className="h-4 w-4" /> Save order
+            </>
+          )}
         </Button>
       </div>
       <div className="flex items-center justify-between mt-1 mb-3">

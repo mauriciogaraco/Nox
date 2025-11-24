@@ -17,10 +17,15 @@ import ToppinsSelector, {
 import MashoopSelector from "@/components/atoms/menu/selectors/MashoopSelector";
 import IceCreamFlavorSelector from "@/components/atoms/menu/IceCreamFlavorSelector";
 import ProductDetailsSkeleton from "@/components/skeletons/ProductDetailsSkeleton";
+import { RHFTextAreaField } from "@/components/admin/form/RHFTextAreaField";
+import { useForm } from "react-hook-form";
 
 const ProductDetails: React.FC = () => {
   const { toast } = useToast();
 
+  const { register, watch } = useForm({
+    defaultValues: { specifications: "" },
+  });
   const { productKey } = useParams<{ productKey: string }>();
   const { data: product, isLoading } = useGetProductQuery(productKey!);
   const dispatch = useDispatch();
@@ -153,7 +158,7 @@ const ProductDetails: React.FC = () => {
       )!.group.name,
       quantity: 1,
     }));
-
+    const specificationsValue = watch("specifications") || "";
     const productToAdd: Product = {
       id: product.id,
       name: product.name,
@@ -165,7 +170,7 @@ const ProductDetails: React.FC = () => {
       price: base,
       //@ts-ignore
       options: [...optionsRequired, ...optionsToppings],
-      specifications: product.specifications ?? "",
+      specifications: specificationsValue,
     };
 
     dispatch(addProduct(productToAdd));
@@ -390,7 +395,16 @@ const ProductDetails: React.FC = () => {
                   onToppingsChange={handleToppingsChange}
                 />
               ))}
-
+            {product.hasSpecifications && (
+              <RHFTextAreaField
+                name={"specifications"}
+                placeholder="e.g. Nut allergy"
+                labelClassName="text-sapphire-900 font-ArialBold text-xl"
+                textareaClassName="border-2 border-sapphire-900 text-gray-800"
+                label={product?.specificationsTitle || "Specifications"}
+                register={register}
+              />
+            )}
             {/* Cantidad general y botón */}
             <div>
               <CartCounter

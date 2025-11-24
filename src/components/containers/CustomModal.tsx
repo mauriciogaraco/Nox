@@ -133,7 +133,7 @@ export default function CustomModal({ isOpen, setIsOpen, modalType }: Props) {
                             alt={p.name}
                             className="size-20 object-cover mr-2 rounded-full"
                           />
-                          <div>
+                          <div className="max-w-60 ">
                             <p className="font-ArialBold text-md">{p.name}</p>
                             <p className="text-sm font-ArialRegular">
                               ${p.price.toFixed(2)}
@@ -150,6 +150,11 @@ export default function CustomModal({ isOpen, setIsOpen, modalType }: Props) {
                                   </p>
                                 </div>
                               ))}
+                            {p.specifications && (
+                              <p className="text-xs  mt-1 ml-1 font-semibold break-all whitespace-normal">
+                                {p.specifications}
+                              </p>
+                            )}
                           </div>
                         </div>
                         {/* Botones para modificar la cantidad */}

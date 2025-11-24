@@ -115,18 +115,19 @@ const AnimatedCategories = () => {
               key={category.id}
               onClick={() => setSelectedIndex(index)}
               whileHover={{ scale: 1.05 }}
-              className={`cursor-pointer text-xs sm:text-sm md:text-xl lg:px-6 flex flex-col items-center font-ArialRegular py-1 transition-all ${
-                selectedIndex === index ? "text-2xl scale-120" : ""
-              }`}
+              className={`cursor-pointer text-xs sm:text-sm md:text-xl lg:px-6
+                flex flex-col items-center font-ArialRegular py-1 border-b-2 transition-colors
+                ${
+                  selectedIndex === index
+                    ? "border-sapphire-800"
+                    : "border-transparent "
+                }`}
             >
               {category.name}
             </motion.div>
           ))}
 
-          {/* Línea de fondo */}
-          <div className="absolute bottom-0 left-0 w-full border-b-2 border-[#15203a]" />
-
-          {/* Indicador activo */}
+          {/* Indicador activo 
           <motion.div
             className="absolute bottom-0 border-b-4 border-[#3948a4]"
             style={{
@@ -134,7 +135,7 @@ const AnimatedCategories = () => {
               left: `${(selectedIndex * 100) / categories.length}%`,
             }}
             transition={{ type: "spring", stiffness: 300, damping: 30 }}
-          />
+          />*/}
         </motion.div>
       </div>
 

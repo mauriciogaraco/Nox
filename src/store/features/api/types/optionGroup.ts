@@ -94,3 +94,80 @@ export type BulkAddResp = {
   name: string;
   created: Array<{ id: string; name: string; extraPrice: number; productRefId: string | null }>;
 };
+// 🔽 Añade estos tipos (arriba del injectEndpoints, o en tu types)
+export type CloneOptionValueToGroupPayload = {
+  valueId: string;
+  targetGroupId: string;
+  override?: {
+    name?: string;
+    extraPrice?: number;
+    imageUrl?: string;
+    description?: string;
+  };
+}; 
+export type BulkClonePayload =
+  | {
+      sourceValueId: string;
+      targetGroupIds: string[];
+      onConflict?: 'skip' | 'overwrite';
+      matchBy?: 'name' | 'productRefId';
+    }
+  | {
+      template: {
+        name: string;
+        extraPrice?: number;
+        imageUrl?: string;
+        description?: string;
+        productRefId?: string | null;
+      };
+      targetGroupIds: string[];
+      onConflict?: 'skip' | 'overwrite';
+      matchBy?: 'name' | 'productRefId';
+    };
+
+export type BulkCloneResponse = {
+  created: number;
+  updated: number;
+  skipped: number;
+  results: Array<{ groupId: string; action: 'created'|'updated'|'skipped'; valueId: string }>;
+};
+
+// --- Tipos (colócalos junto a los demás tipos de ese archivo) ---
+export type BulkDeleteByNamePayload = {
+  name: string;
+  dryRun?: boolean;
+};
+
+export type BulkDeleteByNameResponse = {
+  // respuesta en modo normal
+  deleted?: { productOptionValueCount: number; optionValueCount: number };
+  name?: string;
+
+  // respuesta cuando no hay matches
+  count?: number; // 0
+  note?: string;
+  matches?: Array<{ id: string; name: string; groupId: string; productRefId: string | null }>;
+
+  // respuesta en dryRun
+  dryRun?: true;
+  wouldDelete?: { optionValueCount: number };
+};
+
+export type CreateOptionValueFromProductPayload = {
+  targetGroupId: string;
+  productRefId: string;
+  override?: {
+    name?: string;
+    extraPrice?: number;
+    imageUrl?: string;
+    description?: string;
+  };
+};
+
+export type BulkStatusPayload =
+  | { isAvailable: boolean; name: string | string[] }
+  | { isAvailable: boolean; productRefId: string };
+
+export type BulkStatusResponse = { count: number };
+
+

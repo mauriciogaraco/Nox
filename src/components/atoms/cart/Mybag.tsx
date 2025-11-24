@@ -29,6 +29,11 @@ export const Mybag = ({ register, orderState }: Props) => {
                 <div>
                   <p className="font-ArialBold">{p.name}</p>
                   <p className="text-xs font-bold text-gray-700">${p.price}</p>
+                  {p.specifications && (
+                    <p className="text-xs mr-2 font-semibold text-gray-700 break-all whitespace-normal">
+                      {p.specifications}
+                    </p>
+                  )}
                   {p.options &&
                     p.options.map((ops) => (
                       <div className="mt-1 text-gray-400" key={ops.id}>
@@ -42,7 +47,7 @@ export const Mybag = ({ register, orderState }: Props) => {
                     ))}
                 </div>
               </div>
-              <span className="font-ArialBold">Qty: {p.quantity}</span>
+              <span className="font-ArialBold min-w-24">Qty: {p.quantity}</span>
             </div>
           </div>
         ))}

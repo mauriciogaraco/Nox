@@ -108,7 +108,6 @@ export const Orders: React.FC = () => {
           </div>
         </motion.div>
 
-        {/* Ordered items */}
         <motion.div
           initial={{ opacity: 0, y: 10 }}
           whileInView={{ opacity: 1, y: 0 }}
@@ -145,8 +144,15 @@ export const Orders: React.FC = () => {
                       ))}
                     </div>
                   )}
+
+                  {item.specifications && (
+                    <p className="text-xs mr-4 font-semibold text-gray-700 break-all whitespace-normal">
+                      <span className="font-ArialBold">Specifications :</span>{" "}
+                      {item.specifications}
+                    </p>
+                  )}
                 </div>
-                <p className="font-medium mt-2 sm:mt-0">
+                <p className="font-medium mt-2 sm:mt-0 ">
                   ${(item.price * item.quantity).toFixed(2)}
                 </p>
               </div>

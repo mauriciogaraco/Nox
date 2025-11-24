@@ -3,85 +3,7 @@
 // src/features/optionGroups/optionGroupApi.ts
 import { OptionGroup, OptionValue } from '@/types/system';
 import { apiSlice } from '../api/apiSlice';
-import { BulkAddPayload, BulkAddResp, GetOptionSourcesParams, GetOptionSourcesResp } from './types/optionGroup';
-
-// 🔽 Añade estos tipos (arriba del injectEndpoints, o en tu types)
-type CloneOptionValueToGroupPayload = {
-  valueId: string;
-  targetGroupId: string;
-  override?: {
-    name?: string;
-    extraPrice?: number;
-    imageUrl?: string;
-    description?: string;
-  };
-};type BulkClonePayload =
-  | {
-      sourceValueId: string;
-      targetGroupIds: string[];
-      onConflict?: 'skip' | 'overwrite';
-      matchBy?: 'name' | 'productRefId';
-    }
-  | {
-      template: {
-        name: string;
-        extraPrice?: number;
-        imageUrl?: string;
-        description?: string;
-        productRefId?: string | null;
-      };
-      targetGroupIds: string[];
-      onConflict?: 'skip' | 'overwrite';
-      matchBy?: 'name' | 'productRefId';
-    };
-
-type BulkCloneResponse = {
-  created: number;
-  updated: number;
-  skipped: number;
-  results: Array<{ groupId: string; action: 'created'|'updated'|'skipped'; valueId: string }>;
-};
-
-// --- Tipos (colócalos junto a los demás tipos de ese archivo) ---
-type BulkDeleteByNamePayload = {
-  name: string;
-  dryRun?: boolean;
-};
-
-type BulkDeleteByNameResponse = {
-  // respuesta en modo normal
-  deleted?: { productOptionValueCount: number; optionValueCount: number };
-  name?: string;
-
-  // respuesta cuando no hay matches
-  count?: number; // 0
-  note?: string;
-  matches?: Array<{ id: string; name: string; groupId: string; productRefId: string | null }>;
-
-  // respuesta en dryRun
-  dryRun?: true;
-  wouldDelete?: { optionValueCount: number };
-};
-
-type CreateOptionValueFromProductPayload = {
-  targetGroupId: string;
-  productRefId: string;
-  override?: {
-    name?: string;
-    extraPrice?: number;
-    imageUrl?: string;
-    description?: string;
-  };
-};
-
-type BulkStatusPayload =
-  | { isAvailable: boolean; name: string | string[] }
-  | { isAvailable: boolean; productRefId: string };
-
-type BulkStatusResponse = { count: number };
-
-
-
+import { BulkAddPayload, BulkAddResp, BulkClonePayload, BulkCloneResponse, BulkDeleteByNamePayload, BulkDeleteByNameResponse, BulkStatusPayload, BulkStatusResponse, CloneOptionValueToGroupPayload, CreateOptionValueFromProductPayload, GetOptionSourcesParams, GetOptionSourcesResp } from './types/optionGroup';
 
 export const optionGroupApi = apiSlice.injectEndpoints({
   endpoints: (build) => ({
@@ -209,6 +131,21 @@ getOptionValues: build.query<OptionValue[], string>({
         { type: 'OptionValue', id: `LIST-${groupId}` },
       ],
     }),
+    // dentro de tu api slice (donde ya tienes updateOptionValue)
+updateOptionValueSortOrder: build.mutation<
+  OptionValue,
+  { groupId: string; valueId: string; newSortOrder: number }
+>({
+  query: ({ valueId,groupId, newSortOrder }) => ({
+    url: `/option-group/${groupId}/values/${valueId}/sort-order`, // backend: PATCH /option-values/:id/sort-order
+    method: "PATCH",
+    body: { newSortOrder },
+  }),
+  invalidatesTags: (_res, _err, { groupId, valueId }) => [
+    { type: "OptionValue" as const, id: valueId },
+    { type: "OptionValue", id: `LIST-${groupId}` },
+  ],
+}),
 
     // 10. Borrar valor
     deleteOptionValue: build.mutation<{ success: boolean; valueId: string }, { groupId: string; valueId: string }>({
@@ -346,5 +283,6 @@ export const {
     useGetOptionSourcesQuery,
   useLazyGetOptionSourcesQuery,
   useBulkAddOptionValuesMutation,
+  useUpdateOptionValueSortOrderMutation
 
 } = optionGroupApi;

@@ -2,7 +2,7 @@
 
 import { FieldErrors, UseFormRegister } from "react-hook-form";
 import { useId } from "react";
-import { ProductSend } from "@/pages/Admin/AddProductsForm";
+import { ProductSend } from "@/pages/Admin/types/products";
 
 interface Props {
   label: string;
@@ -63,7 +63,7 @@ export const FormFieldAdmin = ({
           pattern,
         })}
         defaultValue={defaultValue || ""}
-        className={`w-full border bg-transparent p-2 border-sapphire-200 rounded-md text-white ${
+        className={`w-full border bg-transparent py-1 px-2 border-sapphire-200 rounded-md text-white ${
           inputClassName ?? ""
         }`}
         placeholder={placeholder}

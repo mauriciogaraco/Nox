@@ -16,7 +16,6 @@ import {
   Cell,
   Label,
   Tooltip,
-  Legend,
 } from "recharts";
 
 const COLORS = [
@@ -101,81 +100,84 @@ export default function CategoriesChart() {
         {isError ? (
           <p className="text-red-500 text-center py-6">Error loading data</p>
         ) : (
-          <ResponsiveContainer width="100%" height={280}>
-            <PieChart>
-              <Pie
-                data={pieData}
-                dataKey="value"
-                nameKey="name"
-                cx="40%"
-                cy="50%"
-                innerRadius={76}
-                outerRadius={100}
-                paddingAngle={2}
-              >
-                {pieData.map((entry, idx) => (
-                  <Cell key={entry.id} fill={COLORS[idx % COLORS.length]} />
-                ))}
-                <Label
-                  value={`$${totalAll.toLocaleString("en-US")}`}
-                  position="center"
-                  fill="#fff"
-                  fontSize={24}
-                  className="font-semibold"
-                />
-              </Pie>
-              <Tooltip
-                contentStyle={{
-                  backgroundColor: "#F5A623",
-                  border: "2px solid #F5A623",
-                  borderRadius: "8px",
-                  padding: "4px",
-                }}
-                itemStyle={{ color: "#000", fontWeight: 500 }}
-                labelStyle={{ color: "#FEC600", fontWeight: "bold" }}
-                cursor={{
-                  fill: "transparent",
-                  stroke: "#FEC600",
-                  strokeWidth: 1,
-                }}
-              />
-              <Legend
-                iconSize={0}
-                layout="vertical"
-                align="right"
-                verticalAlign="middle"
-                wrapperStyle={{
-                  marginTop: -20,
-                  height: "100%",
-                  overflowY: "auto",
-                  paddingRight: "8px",
-                }}
-                formatter={(value, entry) => {
-                  //@ts-ignore
-                  const { value: sales, itemsSold, pct } = entry.payload;
-                  return (
-                    <div className="flex flex-col mb-1 text-sm text-white">
-                      <div className="flex items-center justify-between">
-                        <span
-                          className="w-3 h-3 rounded-full mr-2"
-                          style={{ backgroundColor: entry.color }}
-                        />
-                        <span className="flex-1">
-                          {value} ({pct}%)
-                        </span>
-                        <span className="font-bold ml-2">
-                          ${sales.toFixed(2)}
-                        </span>
-                      </div>
-                      <span className="text-xs text-gray-400 ml-5">
-                        {itemsSold} products
-                      </span>
-                    </div>
-                  );
-                }}
-              />
-            </PieChart>
-          </ResponsiveContainer>
+          <div
+            className="
+        flex flex-col lg:flex-row 
+        gap-4 
+        items-center lg:items-stretch 
+        justify-center lg:justify-between
+      "
+          >
+            {/* Chart */}
+            <div className="w-full lg:w-2/3 flex justify-center">
+              <ResponsiveContainer width="100%" height={280}>
+                <PieChart>
+                  <Pie
+                    data={pieData}
+                    dataKey="value"
+                    nameKey="name"
+                    cx="50%"
+                    cy="50%"
+                    innerRadius="55%"
+                    outerRadius="75%"
+                    paddingAngle={2}
+                  >
+                    {pieData.map((entry, idx) => (
+                      <Cell key={entry.id} fill={COLORS[idx % COLORS.length]} />
+                    ))}
+                    <Label
+                      value={`$${totalAll.toLocaleString("en-US")}`}
+                      position="center"
+                      fill="#fff"
+                      fontSize={24}
+                      className="font-semibold"
+                    />
+                  </Pie>
+                  <Tooltip
+                    contentStyle={{
+                      backgroundColor: "#F5A623",
+                      border: "2px solid #F5A623",
+                      borderRadius: "8px",
+                      padding: "4px",
+                    }}
+                    itemStyle={{ color: "#000", fontWeight: 500 }}
+                    labelStyle={{ color: "#FEC600", fontWeight: "bold" }}
+                    cursor={{
+                      fill: "transparent",
+                      stroke: "#FEC600",
+                      strokeWidth: 1,
+                    }}
+                  />
+                </PieChart>
+              </ResponsiveContainer>
+            </div>
+
+            {/* Legend */}
+            <div className="w-full lg:w-1/3 max-h-[280px] overflow-y-auto">
+              {pieData.map((entry, idx) => (
+                <div
+                  key={entry.id}
+                  className="flex flex-col mb-1 text-sm text-white"
+                >
+                  <div className="flex items-center justify-between">
+                    <span
+                      className="w-3 h-3 rounded-full mr-1"
+                      style={{ backgroundColor: COLORS[idx % COLORS.length] }}
+                    />
+                    <span className="flex-1">
+                      {entry.name} ({entry.pct}%)
+                    </span>
+                    <span className="font-bold ml-2">
+                      ${entry.value.toFixed(2)}
+                    </span>
+                  </div>
+                  <span className="text-xs text-gray-400 ml-5">
+                    {entry.itemsSold} products
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
         )}
       </div>
     </div>

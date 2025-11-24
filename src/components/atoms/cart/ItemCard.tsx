@@ -26,6 +26,7 @@ const ItemCards: React.FC = () => {
 
   // Store state
   const products = useSelector((state: RootState) => state.orders.products);
+  console.log(products[0].specifications);
   const tipPercent = useSelector((state: RootState) => state.orders.tipPercent);
   const { subTotal } = useSelector((state: RootState) => state.orders.totals);
 
@@ -92,6 +93,11 @@ const ItemCards: React.FC = () => {
                             {op.quantity > 1 && `x${op.quantity}`}
                           </p>
                         ))}
+                        {p.specifications && (
+                          <p className="text-xs mr-1 font-semibold text-gray-700 break-all whitespace-normal">
+                            {p.specifications}
+                          </p>
+                        )}
                       </div>
                     </div>
                   </td>

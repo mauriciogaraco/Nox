@@ -1,62 +1,26 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 /* eslint-disable @typescript-eslint/ban-ts-comment */
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+
 import { useGetCategoriesAvailableQuery } from "@/store/features/api/categoriesApi";
 import {
   useCreateProductMutation,
   useUpdateProductMutation,
 } from "@/store/features/api/productsApi";
-import { Controller, useForm } from "react-hook-form";
+import { useForm } from "react-hook-form";
 import { IoMdClose } from "react-icons/io";
 import OptionGroupsSelector from "./OptionGroupsSelector";
 import { toast } from "@/hooks/use-toast";
-import { Button } from "@/components/ui/button";
-import { LuImagePlus } from "react-icons/lu";
 import { useEffect, useState } from "react";
 import { ModalImages } from "@/components/atoms/admin/ModalImages";
 import { useGetImagesQuery } from "@/store/features/api/uploadApi";
-import { InputNumber } from "@/components/ui/InputNumber";
-import { Input } from "@/components/ui/input";
-import { Switch } from "@/components/ui/switch";
 import { FormFieldAdmin } from "@/components/ui/formFieldAdmin";
+import { RHFNumberField } from "@/components/admin/form/RHFNumberField";
+import { RHFTextAreaField } from "@/components/admin/form/RHFTextAreaField";
+import { RHFSwitchField } from "@/components/admin/form/RHFSwitchField";
+import { LabeledSwitch } from "@/components/admin/form/LabeledSwitch";
+import { ProductSend, Product } from "./types/products";
+import { RHFImageUrlWithPicker } from "@/components/admin/form/RHFImageUrlWithPicker";
+import { RHFCategorySelect } from "@/components/admin/form/RHFCategorySelect";
 
-// Definición de la interfaz para un producto.
-export interface Product {
-  packOptionSurcharge: number;
-  isOptionItem: boolean;
-  id?: number; // opcional en caso de nuevo producto
-  name: string;
-  price: number;
-  salePrice?: number;
-  isCustomizable: boolean;
-  options?: any; // Array de ProductOption serializado
-  specifications?: string;
-  category: string;
-  imageLeft?: { url: string; blurHash: string };
-  description?: string;
-  type: "Seasonal" | "Regular" | "Limited";
-  sortOrder?: number;
-  packMaxItems?: number; // máximo de ítems que puede contener el pack (opcional)
-}
-export interface ProductSend {
-  name: string;
-  description: string;
-  price: number;
-  salePrice?: number;
-  packMaxItems?: number;
-  options: unknown;
-  category: string;
-  imageLeftUrl: string;
-  isOptionItem?: boolean;
-  packOptionSurcharge?: number;
-  sortOrder?: number;
-}
 interface AddProductsFormProps {
   onClose: () => void;
   onSave: (product: Product) => void;
@@ -83,14 +47,15 @@ export default function AddProductsForm({
       salePrice: product?.salePrice,
       //@ts-ignore
       category: product?.category.name ?? "",
-
       imageLeftUrl: product?.imageLeft?.url ?? "",
       options: product?.options?.map((o) => o.groupId) ?? [],
-
       isOptionItem: product?.isOptionItem ?? false,
       packOptionSurcharge: product?.packOptionSurcharge ?? 0,
       packMaxItems: product?.packMaxItems ?? undefined,
-      sortOrder: product?.sortOrder ?? 0,
+      sortOrder: product?.sortOrder ?? 1,
+      // ✅ NEW
+      hasSpecifications: product?.hasSpecifications ?? false,
+      specificationsTitle: product?.specificationsTitle ?? "",
     },
   });
 
@@ -111,17 +76,15 @@ export default function AddProductsForm({
 
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const [selectedServerImage, setSelectedServerImage] = useState<string>("");
-
   const [updateProduct, { isLoading: updating }] = useUpdateProductMutation();
-
   const loading = creating || updating;
-
   const [isImageSelectorOpen, setIsImageSelectorOpen] = useState(false);
 
   const isOption = watch("isOptionItem");
   const packMaxItems = watch("packMaxItems");
   const hasPackMaxItems = packMaxItems !== undefined && packMaxItems !== null;
-  // 🆕 Si es opción, limpiar packMaxItems
+  const hasSpecifications = watch("hasSpecifications");
+
   useEffect(() => {
     if (isOption) setValue("packMaxItems", undefined);
   }, [isOption, setValue]);
@@ -146,7 +109,9 @@ export default function AddProductsForm({
         isOptionItem: product.isOptionItem || false,
         packOptionSurcharge: product.packOptionSurcharge || 0,
         packMaxItems: product.packMaxItems ?? undefined,
-        sortOrder: product.sortOrder || 0,
+        sortOrder: product.sortOrder || 1,
+        hasSpecifications: product.hasSpecifications ?? false,
+        specificationsTitle: product.specificationsTitle ?? "",
       });
     } else {
       reset({
@@ -157,22 +122,13 @@ export default function AddProductsForm({
         category: "",
         imageLeftUrl: "",
         options: [],
+        hasSpecifications: false,
+        specificationsTitle: "",
       });
     }
   }, [product, reset]);
 
-  const onSubmit = async (data: {
-    name: string;
-    description: string;
-    price: number;
-    salePrice?: number;
-    category: string;
-    imageLeftUrl: string;
-    isOptionItem?: boolean;
-    packOptionSurcharge?: number;
-    packMaxItems?: number;
-    sortOrder?: number;
-  }) => {
+  const onSubmit = async (data: ProductSend) => {
     if (product?.id) {
       try {
         //@ts-ignore
@@ -193,7 +149,6 @@ export default function AddProductsForm({
       }
     } else {
       // MODO CREACIÓN
-
       try {
         //@ts-ignore
         await createProduct(data).unwrap();
@@ -237,66 +192,28 @@ export default function AddProductsForm({
           />
 
           <div className="flex flex-row w-full space-x-2">
-            <div className="w-1/2">
-              <label
-                htmlFor="price"
-                className="block text-sm mb-1 font-ArialRegular"
-              >
-                Regular price
-              </label>
-              <Controller
-                control={control}
-                name="price"
-                rules={{ required: "The regular price is Required" }}
-                render={({ field }) => (
-                  <InputNumber
-                    variant="price"
-                    value={field.value}
-                    onChange={field.onChange}
-                    placeholder="0.00"
-                    className="w-full border p-2 border-sapphire-200 rounded-md text-white"
-                  />
-                )}
-              />
+            <RHFNumberField
+              control={control}
+              name="price"
+              label="Regular price"
+              variant="price"
+              placeholder="0.00"
+              rules={{ required: "The regular price is Required" }}
+              errors={errors}
+              className="w-1/2"
+            />
 
-              {errors.price && (
-                <span className="text-sm text-red-400 font-ArialRegular">
-                  {errors.price.message}
-                </span>
-              )}
-            </div>
-
-            <div className="w-1/2">
-              <label
-                htmlFor="salePrice"
-                className="block text-sm mb-1 font-ArialRegular"
-              >
-                Sale price
-              </label>
-              <Controller
-                control={control}
-                name="salePrice"
-                rules={{ required: "The sale price is Required" }}
-                render={({ field }) => (
-                  <InputNumber
-                    variant="price"
-                    value={field.value ?? 0}
-                    onChange={field.onChange}
-                    placeholder="0.00"
-                    className="w-full border p-2 border-sapphire-200 rounded-md text-white"
-                  />
-                )}
-              />
-
-              {errors.salePrice && (
-                <span className="text-sm text-red-400 font-ArialRegular">
-                  {errors.salePrice.message}
-                </span>
-              )}
-            </div>
+            <RHFNumberField
+              control={control}
+              name="salePrice"
+              label="Sale price"
+              variant="price"
+              placeholder="0.00"
+              rules={{ required: "The sale price is Required" }}
+              errors={errors}
+              className="w-1/2"
+            />
           </div>
-
-          {/* Options JSON */}
           <div>
             <label
               htmlFor="options"
@@ -308,113 +225,56 @@ export default function AddProductsForm({
             <OptionGroupsSelector control={control} name="options" />
           </div>
 
-          {/* Specifications */}
-
-          <div>
-            <label
-              htmlFor="description"
-              className="block text-sm mb-1 font-ArialRegular"
-            >
-              Description
-            </label>
-            <textarea
-              id="description"
-              rows={2}
-              {...register("description", { required: true })}
-              placeholder="e.g. Weight: 200g"
-              className="w-full bg-transparent border border-sapphire-200 rounded-md p-2 text-white"
-            />
-            {errors.description && (
-              <span className="text-sm text-red-400 font-ArialRegular">
-                {errors.description.message}
-              </span>
-            )}
-          </div>
+          <RHFTextAreaField
+            name="description"
+            label="Description"
+            register={register}
+            errors={errors}
+            rows={2}
+            placeholder="e.g. Weight: 200g"
+          />
           {/* 🆕 Usar este producto como opción (checkbox/switch) */}
-          <div className="flex items-center justify-between py-2">
-            <div className="flex flex-col">
-              <label className="text-sm font-ArialRegular">
-                Use as option (for packs)
-              </label>
-              <span className="text-xs text-gray-400">
-                If enabled, this product can be selected inside boxes/packs.
-              </span>
-            </div>
+          <RHFSwitchField
+            control={control}
+            name="isOptionItem"
+            label="Use as option (for packs)"
+            description="If enabled, this product can be selected inside boxes/packs."
+          />
 
-            <Controller
-              name="isOptionItem"
-              control={control}
-              render={({ field }) => (
-                <Switch
-                  className="!bg-gray-800 data-[state=checked]:!bg-sapphire-600"
-                  checked={!!field.value}
-                  onCheckedChange={(v) => field.onChange(v)}
-                />
-              )}
-            />
-          </div>
-          {/* 🆕 Switch para habilitar el límite máximo de items */}
           {!isOption && (
-            <div className="">
-              <div className="flex items-center justify-between">
-                <div className="gap-x-3">
-                  <label className="text-sm font-ArialRegular">
-                    Enable max items for pack
-                  </label>
-                  <p className="text-[10px] text-gray-400 mt-1">
-                    Only for packs/boxes. It limits how many items the pack can
-                    contain. It does not limit how many units of this product a
-                    customer can buy.
-                  </p>
-                </div>
-                <Switch
-                  className="!bg-gray-800 data-[state=checked]:!bg-sapphire-600"
-                  checked={hasPackMaxItems}
-                  onCheckedChange={(checked) => {
-                    if (checked) {
-                      // Si no hay valor aún, inicia en 0 para que el input aparezca
-                      setValue(
-                        "packMaxItems",
-                        Number.isFinite(packMaxItems as number)
-                          ? packMaxItems
-                          : 0,
-                        { shouldValidate: true }
-                      );
-                    } else {
-                      // Limpia para deshabilitar el límite
-                      setValue("packMaxItems", undefined, {
-                        shouldValidate: true,
-                      });
-                    }
-                  }}
-                />
-              </div>
+            <div className="mt-2">
+              <LabeledSwitch
+                label="Enable max items for pack"
+                description="Only for packs/boxes. It limits how many items the pack can contain. It does not limit how many units of this product a customer can buy."
+                checked={hasPackMaxItems}
+                onCheckedChange={(checked) => {
+                  if (checked) {
+                    setValue(
+                      "packMaxItems",
+                      Number.isFinite(packMaxItems as number)
+                        ? packMaxItems
+                        : 0,
+                      { shouldValidate: true }
+                    );
+                  } else {
+                    setValue("packMaxItems", undefined, {
+                      shouldValidate: true,
+                    });
+                  }
+                }}
+              />
 
-              {/* Mostrar el input solo si el switch está activo */}
               {hasPackMaxItems && (
                 <div className="mt-2">
-                  <label className="block text-sm mb-1 font-ArialRegular">
-                    Pack max items
-                  </label>
-                  <Controller
+                  <RHFNumberField
                     control={control}
                     name="packMaxItems"
+                    label="Pack max items"
+                    variant="integer"
+                    placeholder="e.g. 12"
                     rules={{ min: { value: 1, message: "Must be ≥ 1" } }}
-                    render={({ field }) => (
-                      <InputNumber
-                        variant="integer"
-                        value={field.value ?? 0}
-                        onChange={(val) => field.onChange(Number(val))}
-                        placeholder="e.g. 12"
-                        className="w-full border p-2 border-sapphire-200 rounded-md text-white"
-                      />
-                    )}
+                    errors={errors}
                   />
-                  {errors.packMaxItems && (
-                    <span className="text-sm text-red-400 font-ArialRegular">
-                      {errors.packMaxItems.message}
-                    </span>
-                  )}
                 </div>
               )}
             </div>
@@ -423,147 +283,68 @@ export default function AddProductsForm({
           {/* 🆕 Precio para la caja (recargo) — visible solo si está habilitado */}
           {isOption && (
             <div className="mt-2">
-              <label className="block text-sm mb-1 font-ArialRegular">
-                Pack surcharge (optional)
-              </label>
-              <Controller
+              <RHFNumberField
                 control={control}
                 name="packOptionSurcharge"
-                rules={{
-                  min: { value: 0, message: "Must be ≥ 0" },
-                }}
-                render={({ field }) => (
-                  <InputNumber
-                    variant="price"
-                    value={field.value ?? 0}
-                    onChange={(val) => field.onChange(val)}
-                    placeholder="0.00"
-                    className="w-full border p-2 border-sapphire-200 rounded-md text-white"
-                  />
-                )}
+                label="Pack surcharge (optional)"
+                variant="price"
+                placeholder="0.00"
+                rules={{ min: { value: 0, message: "Must be ≥ 0" } }}
+                errors={errors}
+                className="mt-2"
               />
-              {errors.packOptionSurcharge && (
-                <span className="text-sm text-red-400 font-ArialRegular">
-                  {errors.packOptionSurcharge.message}
-                </span>
-              )}
             </div>
           )}
-
-          {/* Category */}
-          <div>
-            <label className="block text-sm mb-1 font-ArialRegular">
-              Category
-            </label>
-
-            {categoriesLoading && <p>Loading categories...</p>}
-            {categoriesError && (
-              <p className="text-red-400">Error to load categories</p>
-            )}
-            {!categoriesLoading &&
-              !categoriesError &&
-              categories?.length === 0 && <p>No categories to show</p>}
-
-            {!categoriesLoading &&
-              !categoriesError &&
-              categories?.length > 0 && (
-                <Controller
-                  name="category"
-                  control={control}
-                  rules={{ required: "Selecciona una categoría" }}
-                  render={({ field }) => (
-                    <Select
-                      onValueChange={field.onChange}
-                      value={field.value}
-                      disabled={loading}
-                    >
-                      <SelectTrigger className="w-full">
-                        <SelectValue placeholder="Selecciona categoría" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {categories.map((cat) => (
-                          <SelectItem key={cat.id} value={cat.name}>
-                            {cat.name}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  )}
-                />
-              )}
-            {errors.category && (
-              <p className="text-sm text-red-400 mt-1">
-                {errors.category.message}
-              </p>
-            )}
-          </div>
+          <RHFCategorySelect
+            control={control}
+            name="category"
+            label="Category"
+            categories={categories}
+            loading={categoriesLoading}
+            loadError={!!categoriesError}
+            disabled={loading}
+            errors={errors}
+          />
           <div className="mt-2">
-            <label className="block text-sm mb-1 font-ArialRegular">
-              Sort Order (optional)
-            </label>
-            <Controller
+            <RHFNumberField
               control={control}
               name="sortOrder"
-              rules={{
-                min: { value: 0, message: "Must be ≥ 0" },
-              }}
-              render={({ field }) => (
-                <InputNumber
-                  variant="integer"
-                  value={field.value ?? 0}
-                  onChange={(val) => field.onChange(val)}
-                  placeholder="0.00"
-                  className="w-full border p-2 border-sapphire-200 rounded-md text-white"
-                />
-              )}
+              label="Sort Order (optional)"
+              variant="integer"
+              placeholder="0"
+              rules={{ min: { value: 0, message: "Must be ≥ 0" } }}
+              errors={errors}
+              className="mt-2"
             />
-            {errors.packOptionSurcharge && (
-              <span className="text-sm text-red-400 font-ArialRegular">
-                {errors.sortOrder.message}
-              </span>
-            )}
           </div>
+          {/* ✅ Enable specifications section */}
+          <RHFSwitchField
+            control={control}
+            name="hasSpecifications"
+            label="Enable specifications section"
+            description="If enabled, this product will show a specifications block in the product details."
+          />
 
-          {/* Image Left URL & BlurHash */}
-          <div className="flex flex-row w-full space-x-2 justify-between items-center">
-            <div className="w-full">
-              <label
-                htmlFor="imageLeftUrl"
-                className="block text-sm mb-1 font-ArialRegular"
-              >
-                Image URL
-              </label>
-              <Input
-                id="imageLeftUrl"
-                type="text"
-                {...register("imageLeftUrl", { required: true })}
-                placeholder="https://example.com/img.jpg"
-                className="w-full bg-transparent border  border-sapphire-200 rounded-md p-2 text-white"
-              />
-              {errors.imageLeftUrl && (
-                <span className="text-sm text-red-400 font-ArialRegular">
-                  {errors.imageLeftUrl.message}
-                </span>
-              )}
-            </div>
-            <div>
-              <label
-                htmlFor="imageLeftUrl"
-                className="block text-sm mb-1 font-ArialRegular "
-              >
-                Select
-              </label>
-              <Button
-                type="button"
-                variant="outline"
-                className="flex items-center justify-center w-14 text-sapphire-900 hover:text-sapphire-800"
-                onClick={() => setIsImageSelectorOpen(true)}
-              >
-                <LuImagePlus />
-              </Button>
-            </div>
-          </div>
+          {hasSpecifications && (
+            <FormFieldAdmin
+              label="Specifications title"
+              placeholder="e.g. Add your specifications here"
+              register={register}
+              name="specificationsTitle"
+              errors={errors}
+              required={false}
+            />
+          )}
 
+          <RHFImageUrlWithPicker
+            name="imageLeftUrl"
+            inputId="imageLeftUrl"
+            label="Image URL"
+            register={register}
+            rules={{ required: "Image URL is required" }}
+            errors={errors}
+            onOpenPicker={() => setIsImageSelectorOpen(true)}
+          />
           {/* Submit */}
           <button
             type="submit"

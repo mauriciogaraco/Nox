@@ -13,8 +13,12 @@ import OptionValueForm from "@/components/atoms/admin/OPtionValueForm";
 import AlertDialogItem from "@/components/atoms/admin/AlertDialogItem";
 
 import AddValueToGroupsModal from "@/components/admin/ui/AddValueToGroupsModal";
-import { useState } from "react";
-import { useGetOptionGroupQuery } from "@/store/features/api/optionGroupApi";
+import { useEffect, useState } from "react";
+import {
+  useGetOptionGroupQuery,
+  useUpdateOptionValueSortOrderMutation,
+} from "@/store/features/api/optionGroupApi";
+import { toast } from "@/hooks/use-toast";
 
 interface Props {
   groupId: string;
@@ -77,11 +81,89 @@ export default function OptionValuesPanel({ groupId }: Props) {
     refetch: refetchImages,
   } = useGetImagesQuery({ page, limit });
 
+  // 🔹 Orden local para drag & drop
+  const [orderedValues, setOrderedValues] = useState(values);
+  const [draggingId, setDraggingId] = useState<string | null>(null);
+  const [hasPendingOrder, setHasPendingOrder] = useState(false);
+
+  const [updateOptionValueSortOrder, { isLoading: isSorting }] =
+    useUpdateOptionValueSortOrderMutation();
+
+  // cuando cambien los values desde el hook, sincronizamos el orden local
+  useEffect(() => {
+    setOrderedValues(values);
+    setHasPendingOrder(false);
+  }, [values]);
   const images = data?.images ?? [];
   const totalPages = data?.paging?.totalPages ?? 1;
 
   // ✅ añade arriba en el componente (ya importaste useState):
   const [isImageSelectorOpen, setIsImageSelectorOpen] = useState(false);
+
+  const reorder = (
+    list: typeof orderedValues,
+    fromId: string,
+    toId: string
+  ) => {
+    if (fromId === toId) return list;
+    const fromIndex = list.findIndex((v) => v.id === fromId);
+    const toIndex = list.findIndex((v) => v.id === toId);
+    if (fromIndex === -1 || toIndex === -1) return list;
+
+    const copy = [...list];
+    const [moved] = copy.splice(fromIndex, 1);
+    copy.splice(toIndex, 0, moved);
+    return copy;
+  };
+
+  const handleDragStart = (id: string) => {
+    setDraggingId(id);
+  };
+
+  const handleDragOver = (
+    e: React.DragEvent<HTMLDivElement>,
+    overId: string
+  ) => {
+    e.preventDefault();
+    if (!draggingId || draggingId === overId) return;
+
+    setOrderedValues((prev) => reorder(prev, draggingId, overId));
+    setHasPendingOrder(true);
+  };
+
+  const handleSaveOrder = async () => {
+    if (!hasPendingOrder) return;
+
+    try {
+      for (let index = 0; index < orderedValues.length; index++) {
+        const v = orderedValues[index];
+        const newSortOrder = index + 1; // 1-based para el backend
+
+        await updateOptionValueSortOrder({
+          groupId,
+          valueId: v.id,
+          newSortOrder,
+        }).unwrap();
+      }
+
+      toast({
+        className: "border-l-4 border-green-500",
+        title: "✅ Order saved",
+        description: "New sort order was saved successfully.",
+      });
+      setHasPendingOrder(false);
+    } catch (err) {
+      toast({
+        className: "border-l-4 border-red-500 ",
+        title: "❌ Error",
+        description: err?.data?.message || "Error saving new sort order",
+      });
+    }
+  };
+
+  const handleDragEnd = () => {
+    setDraggingId(null);
+  };
 
   if (error) {
     return <DataError title={"Error to show values"} darkTheme={true} />;
@@ -107,14 +189,15 @@ export default function OptionValuesPanel({ groupId }: Props) {
         onBulkEnable={() => handleBulkAvailability(true)}
         onBulkDisable={() => handleBulkAvailability(false)}
         disabled={isBulking}
+        onDrop={handleSaveOrder}
+        isloadingDragin={isSorting}
+        hasPendingOrder={hasPendingOrder}
       />
-
-      {/* List */}
       <div className="space-y-2 max-h-[30vh] overflow-y-auto scrollbar-thin scrollbar-thumb-purple-600 scrollbar-track-purple-900">
         {isLoading ? (
           <OptionValueItemSkleton />
         ) : (
-          values.map((v) => (
+          orderedValues.map((v) => (
             <OptionValueItem
               key={v.id}
               value={v}
@@ -126,10 +209,8 @@ export default function OptionValuesPanel({ groupId }: Props) {
               onToggleSelect={toggleSelectOne}
               onEdit={setEditingId}
               onDelete={confirmDelete}
-              // NUEVO: pasar el callback para borrar global el NOMBRE de este item
               onDeleteGlobal={() => confirmDeleteGlobalForOne(v.name)}
               onAddToGroups={() => openAddToGroups(v.id)}
-              // spinner opcional en el ítem durante el clone
               isAddingToGroups={isCloning}
               onToggleHere={(ov) =>
                 updateLocalAvailability(ov, !ov.isAvailable)
@@ -137,6 +218,12 @@ export default function OptionValuesPanel({ groupId }: Props) {
               onToggleAll={(ov) =>
                 updateGlobalAvailability(ov, !ov.isAvailable)
               }
+              // 🔹 Drag & drop
+              draggable
+              onDragStart={() => handleDragStart(v.id)}
+              onDragOver={(e) => handleDragOver(e, v.id)}
+              onDragEnd={handleDragEnd}
+              isDragging={draggingId === v.id}
             />
           ))
         )}
@@ -157,7 +244,6 @@ export default function OptionValuesPanel({ groupId }: Props) {
         </span>
       </div>
 
-      {/* Delete dialog – solo se monta si hay algo por borrar */}
       {valueToDelete && (
         <AlertDialogItem
           open={Boolean(valueToDelete)}
@@ -172,8 +258,6 @@ export default function OptionValuesPanel({ groupId }: Props) {
           description="This action cannot be undone."
         />
       )}
-
-      {/* Form add/edit + image selector embebido */}
       <OptionValueForm
         showImages={showImages}
         isEditing={Boolean(editingId)}
@@ -191,7 +275,6 @@ export default function OptionValuesPanel({ groupId }: Props) {
         setIsImageSelectorOpen={setIsImageSelectorOpen}
       />
 
-      {/* Modal: Add to other groups */}
       <AddValueToGroupsModal
         open={addModalOpen}
         onClose={closeAddToGroups}
@@ -199,8 +282,6 @@ export default function OptionValuesPanel({ groupId }: Props) {
         isSubmitting={isCloning}
         onConfirm={confirmAddToGroups} // recibe { targetGroupIds, onConflict, matchBy }
       />
-
-      {/* NUEVO diálogo: borrar GLOBAL por un nombre (del menú del item) */}
 
       {bulkNameToDelete && (
         <AlertDialogItem
