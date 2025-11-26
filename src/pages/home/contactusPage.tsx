@@ -1,3 +1,4 @@
+import RestaurantMap from "@/components/atoms/home/RestaurantMap";
 import React, { useState } from "react";
 import { FaRegCalendarDays } from "react-icons/fa6";
 import { IoPhonePortraitOutline } from "react-icons/io5";
@@ -123,6 +124,9 @@ export const ContactusPage = () => {
             ))}
           </div>
         </div>
+      </div>
+      <div id="map" className="w-full mt-10 scroll-mt-[120px]">
+        <RestaurantMap />
       </div>
     </div>
   );
